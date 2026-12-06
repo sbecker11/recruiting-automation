@@ -201,7 +201,7 @@ echo "--- decision-queue KPIs ---"
 _kpi_section
 
 echo ""
-echo "--- CURSOR_API_KEY (siblings) ---"
+echo "--- LLM key (siblings) ---"
 # NOTE: variables must be braced (${VAR}, not $VAR) before an immediately
 # following ":letter" — zsh parses unbraced "$VAR:c" as a history-style
 # modifier expansion (silently consuming the "c"), not literal text. Bit
