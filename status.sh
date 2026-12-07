@@ -115,7 +115,9 @@ fi
 
 echo ""
 echo "--- recent cycle outcomes (last 5) ---"
-recent_cycles=("${(@f)$(ls -t "$BASE/logs"/run-*.log 2>/dev/null | head -5)}")
+# Glob qualifiers: (N) gives an empty array, and no "no matches found" error,
+# when there are no cycle logs; (om) sorts newest first; [1,5] keeps five.
+recent_cycles=("$BASE/logs"/run-*.log(Nom[1,5]))
 if (( ${#recent_cycles[@]} == 0 )); then
   echo "(no cycle logs yet)"
 else
@@ -201,7 +203,7 @@ echo "--- decision-queue KPIs ---"
 _kpi_section
 
 echo ""
-echo "--- CURSOR_API_KEY (siblings) ---"
+echo "--- LLM key (siblings) ---"
 # NOTE: variables must be braced (${VAR}, not $VAR) before an immediately
 # following ":letter" — zsh parses unbraced "$VAR:c" as a history-style
 # modifier expansion (silently consuming the "c"), not literal text. Bit

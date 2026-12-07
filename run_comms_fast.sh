@@ -12,7 +12,9 @@ LOGS_DIR="$BASE/logs"
 mkdir -p "$LOGS_DIR" "$BASE/state"
 
 LOG="$LOGS_DIR/comms_fast-$(date +%Y%m%d-%H%M%S).log"
-{
+# A subshell, not a `{ … }` group: the `exit`s below must end only the tick,
+# so the link to the newest tick log after it is made on every run.
+(
   echo "=== comms_fast start $(date +"%Y-%m-%d %H:%M:%S %z") ==="
   cd "$JOBTRACKER_REPO" || exit 1
   # Prefer venv python (launchd PATH is minimal; nvm not sourced).
@@ -28,7 +30,7 @@ LOG="$LOGS_DIR/comms_fast-$(date +%Y%m%d-%H%M%S).log"
   rc=$?
   echo "=== comms_fast end rc=$rc ==="
   exit $rc
-} >>"$LOG" 2>&1
+) >>"$LOG" 2>&1
 rc=$?
 ln -sfn "$LOG" "$LOGS_DIR/comms_fast.log" 2>/dev/null || cp "$LOG" "$LOGS_DIR/comms_fast.log"
 exit $rc

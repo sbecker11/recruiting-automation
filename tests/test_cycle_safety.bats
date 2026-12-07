@@ -11,7 +11,13 @@
 # safety-net logic, not the pipeline steps themselves.
 
 setup() {
+  load helpers/stubs
   TEST_DIR="$(mktemp -d)"
+  # A fake osascript first on PATH: the failure, timeout, expiry and STALE
+  # paths all call notify(), and no test should put a real notification on
+  # the desktop.
+  make_stub_bin
+  stub osascript
   LOG="$TEST_DIR/cycle.log"
   HALT_FILE="$TEST_DIR/HALT"
   EXPIRY_FILE="$TEST_DIR/expiry_epoch"
@@ -40,6 +46,7 @@ teardown() {
 # pre-sourced, capturing status/output via bats' `run`.
 run_in_sandbox() {
   run env \
+    PATH="$STUB_BIN:$PATH" \
     LOG="$LOG" HALT_FILE="$HALT_FILE" EXPIRY_FILE="$EXPIRY_FILE" \
     STATE_DIR="$STATE_DIR" \
     PLIST_LABEL="$PLIST_LABEL" PLIST_PATH="$PLIST_PATH" \
@@ -52,51 +59,52 @@ run_in_sandbox() {
   run_in_sandbox "run_step 'a trivial success' true"
   [ "$status" -eq 0 ]
   grep -q "OK: a trivial success" "$LOG"
-  [[ ! -f "$HALT_FILE" ]]
+  [ ! -f "$HALT_FILE" ]
 }
 
 @test "run_step writes HALT_FILE and exits 1 on failure" {
   run_in_sandbox "run_step 'a trivial failure' false"
   [ "$status" -eq 1 ]
-  [[ -f "$HALT_FILE" ]]
+  [ -f "$HALT_FILE" ]
   grep -q "a trivial failure failed" "$HALT_FILE"
+  grep -q '^osascript .*Recruiting automation: step failed' "$STUB_CALLS"
 }
 
 @test "run_step marks a timeout distinctly from a plain failure" {
   STEP_STALL_KILL_SECS=1
   run_in_sandbox "run_step 'a slow step' sleep 5"
   [ "$status" -eq 1 ]
-  [[ -f "$HALT_FILE" ]]
+  [ -f "$HALT_FILE" ]
   grep -q "timed out" "$HALT_FILE"
 }
 
 @test "preflight_check returns (does not exit) when neither HALT nor expiry apply" {
   run_in_sandbox "preflight_check; echo REACHED_AFTER_PREFLIGHT"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"REACHED_AFTER_PREFLIGHT"* ]]
+  output_has "REACHED_AFTER_PREFLIGHT"
 }
 
 @test "preflight_check exits 1 and logs when HALT_FILE is present" {
   echo "some prior failure" > "$HALT_FILE"
   run_in_sandbox "preflight_check; echo REACHED_AFTER_PREFLIGHT"
   [ "$status" -eq 1 ]
-  [[ "$output" != *"REACHED_AFTER_PREFLIGHT"* ]]
-  [[ "$output" == *"HALT sentinel present"* ]]
+  output_lacks "REACHED_AFTER_PREFLIGHT"
+  output_has "HALT sentinel present"
 }
 
 @test "preflight_check stops the schedule when the expiry window has passed" {
   echo "$(( $(date +%s) - 60 ))" > "$EXPIRY_FILE"
   run_in_sandbox "preflight_check; echo REACHED_AFTER_PREFLIGHT"
   [ "$status" -eq 1 ]
-  [[ "$output" != *"REACHED_AFTER_PREFLIGHT"* ]]
-  [[ "$output" == *"48-hour window has expired"* ]]
+  output_lacks "REACHED_AFTER_PREFLIGHT"
+  output_has "48-hour window has expired"
 }
 
 @test "preflight_check proceeds when the expiry window has NOT passed yet" {
   echo "$(( $(date +%s) + 3600 ))" > "$EXPIRY_FILE"
   run_in_sandbox "preflight_check; echo REACHED_AFTER_PREFLIGHT"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"REACHED_AFTER_PREFLIGHT"* ]]
+  output_has "REACHED_AFTER_PREFLIGHT"
 }
 
 @test "preflight_check logs STALE when last_ok_cycle is older than threshold" {
@@ -104,9 +112,9 @@ run_in_sandbox() {
   RECRUITING_AUTOMATION_STALE_CYCLE_HOURS=6
   run_in_sandbox "preflight_check; echo REACHED_AFTER_PREFLIGHT"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"REACHED_AFTER_PREFLIGHT"* ]]
+  output_has "REACHED_AFTER_PREFLIGHT"
   grep -q "STALE: no successful cycle" "$LOG"
-  [[ -f "$STATE_DIR/stale_notified_at" ]]
+  [ -f "$STATE_DIR/stale_notified_at" ]
 }
 
 @test "shutdown_trap fires on SIGTERM to the whole process tree, exits 0, writes no HALT" {
@@ -140,7 +148,7 @@ HARNESS
   local exit_code=$?
 
   [ "$exit_code" -eq 0 ]
-  [[ ! -f "$HALT_FILE" ]]
+  [ ! -f "$HALT_FILE" ]
   grep -q "Received SIGTERM" "$LOG"
   run grep -q "unreachable" "$LOG"
   [ "$status" -ne 0 ]

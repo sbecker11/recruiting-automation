@@ -45,7 +45,7 @@ run_ensure_running() {
   # fails — exactly the "agent unloaded" case (crash/reboot/never installed).
   run_ensure_running
   [ "$status" -eq 0 ]
-  [[ -f "$STUB_MARKER" ]]
+  [ -f "$STUB_MARKER" ]
   grep -q "not loaded — restarting" "$BASE/logs/login-check.log"
 }
 
@@ -54,7 +54,7 @@ run_ensure_running() {
   echo "some prior failure" > "$BASE/state/HALT"
   run_ensure_running
   [ "$status" -eq 0 ]
-  [[ -f "$STUB_MARKER" ]]
+  [ -f "$STUB_MARKER" ]
   grep -q "HALT sentinel present" "$BASE/logs/login-check.log"
 }
 
@@ -92,7 +92,7 @@ PLIST
 
   run_ensure_running
   [ "$status" -eq 0 ]
-  [[ -f "$STUB_MARKER" ]]
+  [ -f "$STUB_MARKER" ]
   grep -q "48-hour window expired" "$BASE/logs/login-check.log"
 
   launchctl bootout "gui/$(id -u)/$PLIST_LABEL" >/dev/null 2>&1 || true
@@ -118,7 +118,7 @@ PLIST
 
   run_ensure_running
   [ "$status" -eq 0 ]
-  [[ ! -f "$STUB_MARKER" ]]
+  [ ! -f "$STUB_MARKER" ]
   grep -q "already loaded and healthy" "$BASE/logs/login-check.log"
 
   launchctl bootout "gui/$(id -u)/$PLIST_LABEL" >/dev/null 2>&1 || true

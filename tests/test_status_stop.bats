@@ -6,6 +6,7 @@
 # loaded" / no-op rather than ever touching production.
 
 setup() {
+  load helpers/stubs
   TEST_DIR="$(mktemp -d)"
   BASE="$TEST_DIR/base"
   mkdir -p "$BASE/state" "$BASE/logs"
@@ -42,50 +43,51 @@ run_stop() {
 
 @test "status.sh reports 'not halted' when no HALT file exists" {
   run_status
-  [[ "$output" == *"not halted"* ]]
+  output_has "not halted"
 }
 
 @test "status.sh reports the HALT reason when one exists" {
   echo "something broke" > "$BASE/state/HALT"
   run_status
-  [[ "$output" == *"HALTED: something broke"* ]]
+  output_has "HALTED: something broke"
 }
 
 @test "status.sh reports remaining time for a future expiry" {
   echo "$(( $(date +%s) + 7200 ))" > "$BASE/state/expiry_epoch"
   run_status
-  [[ "$output" == *"remaining: 1h"* || "$output" == *"remaining: 2h"* ]]
+  # 1h 59m, or 2h 0m when status.sh ran within the same second.
+  grep -Eq 'remaining: [12]h' <<<"$output"
 }
 
 @test "status.sh reports EXPIRED for a past expiry" {
   echo "$(( $(date +%s) - 60 ))" > "$BASE/state/expiry_epoch"
   run_status
-  [[ "$output" == *"remaining: EXPIRED"* ]]
+  output_has "remaining: EXPIRED"
 }
 
 @test "status.sh doesn't crash when there are no logs yet" {
   run_status
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no logs yet"* ]]
+  output_has "no logs yet"
 }
 
 @test "status.sh reports the configured window length alongside remaining time" {
   echo "$(( $(date +%s) + 7200 ))" > "$BASE/state/expiry_epoch"
   echo "48" > "$BASE/state/window_hours"
   run_status
-  [[ "$output" == *"configured window: 48h"* ]]
+  output_has "configured window: 48h"
 }
 
 @test "status.sh reports install history from install.log" {
   echo '[2026-07-15 16:00:00 -0600] window=48h source="CLI arg" expiry="Fri Jul 17" reason="manual/direct invocation" pid=1234' > "$BASE/logs/install.log"
   run_status
-  [[ "$output" == *"install history"* ]]
-  [[ "$output" == *"window=48h source=\"CLI arg\""* ]]
+  output_has "install history"
+  output_has "window=48h source=\"CLI arg\""
 }
 
 @test "status.sh reports '(no installs recorded yet)' when install.log is absent" {
   run_status
-  [[ "$output" == *"(no installs recorded yet)"* ]]
+  output_has "(no installs recorded yet)"
 }
 
 @test "status.sh classifies a completed cycle log as OK" {
@@ -94,7 +96,7 @@ run_stop() {
 [2026-01-01 00:00:01 -0600] === Cycle complete ===
 LOG
   run_status
-  [[ "$output" == *"run-20260101-000000.log: OK"* ]]
+  output_has "run-20260101-000000.log: OK"
 }
 
 @test "status.sh classifies a stopped cycle log with its stop reason" {
@@ -103,17 +105,17 @@ LOG
 [2026-01-01 01:00:01 -0600] STOPPING SCHEDULE: 48-hour window complete — ready for Monday triage.
 LOG
   run_status
-  [[ "$output" == *"run-20260101-010000.log: STOPPED: 48-hour window complete"* ]]
+  output_has "run-20260101-010000.log: STOPPED: 48-hour window complete"
 }
 
 @test "status.sh skips the CURSOR_API_KEY check for a nonexistent sibling repo" {
   run_status
-  [[ "$output" == *"no .venv found"* ]]
+  output_has "no .venv found"
 }
 
 @test "stop.sh writes a HALT sentinel with a timestamp" {
   run_stop
   [ "$status" -eq 0 ]
-  [[ -f "$BASE/state/HALT" ]]
+  [ -f "$BASE/state/HALT" ]
   grep -q "manually stopped at" "$BASE/state/HALT"
 }
