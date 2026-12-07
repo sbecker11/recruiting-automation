@@ -57,14 +57,12 @@ What the number means, and what it leaves out:
 | `test_run_cycle.bats` | `run_cycle.sh` end to end with fake sibling repos: every step in order with the right arguments, the DB-lock wrapper, the KPI footer, `last_ok_cycle`, the LinkedIn catch-up marker, HALT on the first failing step, the stall kill, and no steps at all under HALT or an expired window |
 | `test_comms_fast.bats` | `run_comms_fast.sh` (venv python, `python3` fallback, no python, exit code passed on, `logs/comms_fast.log` linked to the newest tick log, runs under HALT), `install_comms_fast.sh` (plist contents, interval override, unload-then-load of the test label), `stop_comms_fast.sh` (unload with fallback, plist kept, no HALT written) |
 | `test_ops_scripts.bats` | `monday.sh`, `scripts/weekly_ops.sh`, `scripts/deploy.sh`: which sibling commands are asked for and in which order, exit codes passed on, the no-venv errors, `JOBTRACKER_VENV`, `SCAN_REJECTION_APPLY`, venv creation with the `python3` fallback |
-| `test_status_details.bats` | The rest of `status.sh`: `--json` (HALT reason, KPI snapshot merged or `kpiError`), the usage error, the no-window display, failed/incomplete cycle outcomes, the decision-queue KPI section, the sibling import check |
+| `test_status_details.bats` | The rest of `status.sh`: `--json` (HALT reason, KPI snapshot merged or `kpiError`), the usage error, the no-window display, failed/incomplete cycle outcomes and the no-cycle-logs line, the decision-queue KPI section, the sibling import check |
 | `test_schedule_edge_cases.bats` | The "quiet schedule" notification in `ensure_running.sh` and `lib/cycle_safety.sh` (once per gap), `shutdown_trap` called directly, `unload_self`'s fallback, `stop_schedule`, and `install.sh` with `WINDOW_HOURS=0` |
 | `test_coverage_tools.bats` | `scripts/coverage.sh` (with a fake `bats`), `scripts/report-coverage-all.sh` (with three fake project folders), the line counter `scripts/coverage-lib/line_coverage.awk` on small sample scripts, and both tracers |
 
 Lines the suite cannot run, as of 2026-12-06 (`./scripts/coverage.sh --missing`):
 
-- `status.sh` 120: `"(no cycle logs yet)"` is never printed, because the
-  array built from an empty `ls` holds one empty element, not zero.
 - `run_cycle.sh` 118–119: the "GNU timeout not found" exit, which needs a
   machine without coreutils at any of the fixed paths.
 - `scripts/coverage.sh` 48, 159–160: a script with no executable lines, and
