@@ -11,6 +11,11 @@ setup() {
   LOG="$TEST_DIR/cycle.log"
   HALT_FILE="$TEST_DIR/HALT"
   touch "$LOG"
+  # A fake osascript first on PATH for the run_step tests: a HALT calls
+  # notify(), and no test should put a real notification on the desktop.
+  load helpers/stubs
+  make_stub_bin
+  stub osascript
 }
 
 teardown() {
@@ -58,7 +63,7 @@ echo \$((n+1)) > '$counter'
 (( n >= 1 )) || exit 75
 EOF
   chmod +x "$TEST_DIR/step.sh"
-  run env LOG="$LOG" HALT_FILE="$HALT_FILE" STEP_STALL_KILL_SECS=10 \
+  run env PATH="$STUB_BIN:$PATH" LOG="$LOG" HALT_FILE="$HALT_FILE" STEP_STALL_KILL_SECS=10 \
     TIMEOUT_BIN="$(command -v timeout || command -v gtimeout)" \
     PLIST_LABEL="com.sbecker11.recruiting-automation-TEST-$$" PLIST_PATH="$TEST_DIR/fake.plist" \
     zsh -c "source '$REPO_ROOT/lib/cycle_safety.sh'; sleep() { :; }; run_step 'lock retry' '$TEST_DIR/step.sh'"
@@ -69,7 +74,7 @@ EOF
 }
 
 @test "SYS-4: exit 75 twice in a row HALTs" {
-  run env LOG="$LOG" HALT_FILE="$HALT_FILE" STEP_STALL_KILL_SECS=10 \
+  run env PATH="$STUB_BIN:$PATH" LOG="$LOG" HALT_FILE="$HALT_FILE" STEP_STALL_KILL_SECS=10 \
     TIMEOUT_BIN="$(command -v timeout || command -v gtimeout)" \
     PLIST_LABEL="com.sbecker11.recruiting-automation-TEST-$$" PLIST_PATH="$TEST_DIR/fake.plist" \
     zsh -c "source '$REPO_ROOT/lib/cycle_safety.sh'; sleep() { :; }; run_step 'always busy' zsh -c 'exit 75'"

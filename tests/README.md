@@ -100,8 +100,15 @@ those to a throwaway `mktemp -d` sandbox and a `PLIST_LABEL` suffixed with
 `-TEST-$$` label, and every test that creates one cleans it up in its own
 body and again in `teardown()` as a backstop.
 
+`test_cycle_safety.bats` and `test_schedule_rules.bats` exercise the paths
+that send a desktop notification (a failed or timed-out step, an expired
+window, a quiet schedule), so they put a fake `osascript` first on `PATH`
+with the `stub` helper below: no test shows a real notification. Their
+`launchctl bootout` of the never-loaded `-TEST-$$` label is real and does
+nothing.
+
 The test files added on 2026-12-06 go one step further and never reach the
-real `launchctl`, `osascript`, or a sibling repo at all. They `load
+real `launchctl` or a sibling repo at all either. They `load
 helpers/stubs` and put fake commands first on `PATH`:
 
 - `stub NAME [BODY]` writes a fake command that appends `NAME args` to

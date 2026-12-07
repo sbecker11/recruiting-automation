@@ -11,7 +11,13 @@
 # safety-net logic, not the pipeline steps themselves.
 
 setup() {
+  load helpers/stubs
   TEST_DIR="$(mktemp -d)"
+  # A fake osascript first on PATH: the failure, timeout, expiry and STALE
+  # paths all call notify(), and no test should put a real notification on
+  # the desktop.
+  make_stub_bin
+  stub osascript
   LOG="$TEST_DIR/cycle.log"
   HALT_FILE="$TEST_DIR/HALT"
   EXPIRY_FILE="$TEST_DIR/expiry_epoch"
@@ -40,6 +46,7 @@ teardown() {
 # pre-sourced, capturing status/output via bats' `run`.
 run_in_sandbox() {
   run env \
+    PATH="$STUB_BIN:$PATH" \
     LOG="$LOG" HALT_FILE="$HALT_FILE" EXPIRY_FILE="$EXPIRY_FILE" \
     STATE_DIR="$STATE_DIR" \
     PLIST_LABEL="$PLIST_LABEL" PLIST_PATH="$PLIST_PATH" \
@@ -60,6 +67,7 @@ run_in_sandbox() {
   [ "$status" -eq 1 ]
   [[ -f "$HALT_FILE" ]]
   grep -q "a trivial failure failed" "$HALT_FILE"
+  grep -q '^osascript .*Recruiting automation: step failed' "$STUB_CALLS"
 }
 
 @test "run_step marks a timeout distinctly from a plain failure" {
