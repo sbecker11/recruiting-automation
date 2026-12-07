@@ -141,7 +141,8 @@ for row in "${ROWS[@]}"; do
 done
 echo
 echo "Python projects measure classifier/ / job_tracker packages via pytest-cov."
-echo "recruiting-automation is bats/shell — coverage marked N/A."
+echo "recruiting-automation is bats/shell — line coverage from its own DEBUG-trap tracer"
+echo "(scripts/coverage.sh; 85% minimum per script), branch coverage N/A."
 echo "Colors: green ≥90% · yellow ≥70% · red <70%"
 echo
 

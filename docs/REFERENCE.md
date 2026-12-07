@@ -100,7 +100,7 @@ whether it's actually needed.
 | `status.sh` | Quick health check: launchd state, halt sentinel, configured window + time remaining, last 5 install-log entries, last 5 cycles' pass/fail outcomes, whether both sibling repos actually resolve `ANTHROPIC_API_KEY`, and a tail of the latest log. This is the one command to run for "what's the current and historic status of the process." |
 | `stop.sh` | Manually stop early (writes `HALT`, unloads the LaunchAgent). |
 | `tests/` | `bats-core` test suite for all of the above — see `tests/README.md`. |
-| `scripts/coverage.sh` | Run this repo's bats suite and print a pass/fail summary (line coverage N/A for shell). |
+| `scripts/coverage.sh` | Run this repo's bats suite and print pass/fail plus line coverage per shell script; fails if a test fails or any script is below 85%. `--missing` lists the lines never run. |
 | `scripts/report-coverage-all.sh` | Workspace rollup: runs each sibling's `scripts/coverage.sh` and prints a group table. |
 | `state/HALT` | Sentinel file. Presence means the schedule is stopped and `run_cycle.sh` will no-op + unload itself on its next tick if somehow still loaded. Cleared automatically by `install.sh`/`ensure_running.sh`. |
 | `state/expiry_epoch` | Unix epoch when the current window ends. Written by `install.sh` when `WINDOW_HOURS` is nonzero; on expiry, `run_cycle.sh` stops itself with reason "ready for Monday triage" — this was originally a deliberate design (forces a periodic manual check-in), not a bug. **As of 2026-08-18, Shawn opted out of the forced check-in** — `.env` now sets `WINDOW_HOURS=0`, so `install.sh` no longer writes this file at all and the schedule runs indefinitely (`preflight_check` in `lib/cycle_safety.sh` only checks expiry when the file exists). Set `WINDOW_HOURS` back to a positive value in `.env` (or pass a CLI arg to `install.sh`) to restore a forced-check-in window. |
@@ -246,9 +246,10 @@ Three different states, three different implications for this pipeline:
 brew install bats-core
 bats tests/
 
-# Same suite via the convenience wrapper (prints pass/fail; coverage N/A
-# for shell — bats has no line-coverage tooling assumed here):
+# Same suite with line coverage per shell script (nothing extra to install;
+# fails below 85% for any script — see tests/README.md "Line coverage"):
 ./scripts/coverage.sh
+./scripts/coverage.sh --missing   # also list the lines the suite never ran
 ```
 
 ### Workspace coverage rollup
@@ -266,7 +267,7 @@ From the parent workspace directory (or via this repo's orchestrator):
 That runs `job-tracker/scripts/coverage.sh`, `comms-migration/scripts/coverage.sh`,
 and this repo's `scripts/coverage.sh`, then prints a per-project + group table.
 Exits non-zero if any suite fails. Python projects report pytest-cov line/branch
-%; this repo reports bats pass/fail with coverage marked N/A.
+%; this repo reports bats pass/fail and shell line coverage (branch coverage N/A).
 
 Every script (`run_cycle.sh`, `install.sh`, `status.sh`, `stop.sh`,
 `ensure_running.sh`) reads its `BASE`/`PLIST_LABEL`/`PLIST_PATH`/repo paths

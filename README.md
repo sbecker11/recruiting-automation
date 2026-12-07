@@ -50,7 +50,8 @@ unlock per [`../SECRETS.md`](docs/SECRETS.md)).
 | Stop | `./stop.sh` |
 | Follow latest cycle | `tail -f logs/run-*.log` |
 | Install history | `tail logs/install.log` |
-| Tests | `brew install bats-core && bats tests/` or `./scripts/coverage.sh` |
+| Tests | `brew install bats-core && bats tests/` |
+| Tests + line coverage per script (85% minimum) | `./scripts/coverage.sh` |
 | Workspace coverage | `../report-coverage.sh` |
 
 `./monday.sh` is the zero-dead-time entry point: refresh pending-actions UI
