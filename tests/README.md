@@ -17,8 +17,10 @@ bats tests/test_cycle_safety.bats  # one file
 `scripts/coverage.sh` runs this suite and reports, for every `*.sh` outside
 `tests/`, how many of its executable lines the suite ran. It exits non-zero
 if a test fails or if any script is below 85%
-(`RECRUITING_AUTOMATION_COVERAGE_MIN` overrides the minimum). Nothing extra
-is installed — no `kcov`:
+(`RECRUITING_AUTOMATION_COVERAGE_MIN` overrides the minimum). CI
+(`.github/workflows/tests.yml`) runs this script rather than plain
+`bats tests/`, so the minimum is enforced there. Nothing extra is
+installed — no `kcov`:
 
 - The suite runs with a `DEBUG` trap loaded into every zsh (through a
   throwaway `ZDOTDIR`) and into this repo's bash scripts (through
