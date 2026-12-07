@@ -174,6 +174,15 @@ assert "kpiError" not in d
 
 # --- recent cycle outcomes ---
 
+@test "status.sh says (no cycle logs yet) when no cycle has run, and lists no outcome" {
+  # Another log in the folder is not a cycle log.
+  echo "an install line" > "$BASE/logs/install.log"
+  run_status
+  [ "$status" -eq 0 ]
+  output_has "(no cycle logs yet)"
+  case "$output" in *"INCOMPLETE"* | *"no matches found"*) false ;; esac
+}
+
 @test "status.sh classifies a failed cycle log with the failing step" {
   cat > "$BASE/logs/run-20260101-020000.log" <<'LOG'
 [2026-01-01 02:00:00 -0600] === Cycle start ===

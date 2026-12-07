@@ -65,14 +65,11 @@ tick_log() {
 }
 
 @test "run_comms_fast points logs/comms_fast.log at the newest tick log" {
-  # Known gap, left as found: the `exit $rc` inside the `{ … } >>"$LOG"`
-  # group ends the whole script, so the `ln -sfn` after it never runs and
-  # logs/comms_fast.log is never created. Un-skip once that is fixed.
-  skip "run_comms_fast.sh exits before it links logs/comms_fast.log"
   stub python 'echo "tick output"; exit 0' "$JOBTRACKER_REPO/.venv/bin"
   run_comms_fast
   [ "$status" -eq 0 ]
   [ -L "$BASE/logs/comms_fast.log" ]
+  [ "$(readlink "$BASE/logs/comms_fast.log")" = "$(tick_log)" ]
   grep -q "tick output" "$BASE/logs/comms_fast.log"
 }
 
@@ -81,6 +78,8 @@ tick_log() {
   run_comms_fast
   [ "$status" -eq 7 ]
   grep -q "=== comms_fast end rc=7 ===" "$(tick_log)"
+  # The link is made on a failed tick too.
+  [ "$(readlink "$BASE/logs/comms_fast.log")" = "$(tick_log)" ]
 }
 
 @test "run_comms_fast falls back to python3 on PATH when the venv has no python" {

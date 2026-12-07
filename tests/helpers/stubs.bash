@@ -63,3 +63,14 @@ output_has() {
   echo "$output" >&2
   return 1
 }
+
+# output_lacks TEXT — fails the test when bats' $output contains TEXT.
+output_lacks() {
+  case "$output" in
+    *"$1"*)
+      echo "output has unexpected '$1':" >&2
+      echo "$output" >&2
+      return 1
+      ;;
+  esac
+}

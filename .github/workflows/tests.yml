@@ -23,5 +23,8 @@ jobs:
         # name via `command -v`.
         run: brew install bats-core coreutils
 
-      - name: Run bats test suite
-        run: bats tests/
+      - name: Run bats test suite with the line-coverage minimum
+        # scripts/coverage.sh runs `bats tests/` under its line tracer and
+        # exits non-zero when a test fails or any script is below 85% line
+        # coverage (see tests/README.md). It needs zsh, which macOS has.
+        run: ./scripts/coverage.sh
