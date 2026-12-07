@@ -70,7 +70,7 @@ EOF
   [ "$status" -eq 0 ]
   [ "$(cat "$counter")" = "2" ]
   grep -q "DB lock busy (exit 75)" "$LOG"
-  [[ ! -f "$HALT_FILE" ]]
+  [ ! -f "$HALT_FILE" ]
 }
 
 @test "SYS-4: exit 75 twice in a row HALTs" {
@@ -83,10 +83,18 @@ EOF
 }
 
 @test "SYS-5: the 3-minute intake tick never checks HALT" {
-  ! grep -q HALT "$REPO_ROOT/run_comms_fast.sh"
-  ! grep -q HALT "$REPO_ROOT/../job-tracker/scripts/comms_fast_cycle.py"
+  refute_grep HALT "$REPO_ROOT/run_comms_fast.sh"
+}
+
+@test "SYS-5: job-tracker's comms_fast_cycle.py never checks HALT" {
+  # Only checkable with job-tracker checked out beside this repo. On CI,
+  # which checks out this repo alone, a grep of the missing file used to
+  # count as "no match".
+  local cycle_py="$REPO_ROOT/../job-tracker/scripts/comms_fast_cycle.py"
+  [ -f "$cycle_py" ] || skip "no job-tracker checkout beside this repo"
+  refute_grep HALT "$cycle_py"
 }
 
 @test "SYS-5: stop.sh halts only the hourly schedule, not the intake tick" {
-  ! grep -q "comms-fast\|comms_fast" "$REPO_ROOT/stop.sh"
+  refute_grep "comms-fast\|comms_fast" "$REPO_ROOT/stop.sh"
 }

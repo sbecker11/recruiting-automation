@@ -34,19 +34,19 @@ run_install() {
   echo "old failure" > "$BASE/state/HALT"
   run_install
   [ "$status" -eq 0 ]
-  [[ ! -f "$BASE/state/HALT" ]]
+  [ ! -f "$BASE/state/HALT" ]
 }
 
 @test "requests LinkedIn catch-up on install" {
   run_install
   [ "$status" -eq 0 ]
-  [[ -f "$BASE/state/linkedin_catchup_requested" ]]
+  [ -f "$BASE/state/linkedin_catchup_requested" ]
 }
 
 @test "writes an expiry_epoch roughly WINDOW_HOURS from now, honoring the arg" {
   run_install 10
   [ "$status" -eq 0 ]
-  [[ -f "$BASE/state/expiry_epoch" ]]
+  [ -f "$BASE/state/expiry_epoch" ]
   local expiry now delta
   expiry=$(cat "$BASE/state/expiry_epoch")
   now=$(date +%s)
@@ -92,8 +92,8 @@ run_install() {
 @test "records CLI-arg source and value in state/window_hours and logs/install.log" {
   run_install 10
   [ "$status" -eq 0 ]
-  [[ "$(cat "$BASE/state/window_hours")" == "10" ]]
-  [[ -f "$BASE/logs/install.log" ]]
+  [ "$(cat "$BASE/state/window_hours")" = "10" ]
+  [ -f "$BASE/logs/install.log" ]
   grep -q 'window=10h source="CLI arg"' "$BASE/logs/install.log"
 }
 
@@ -102,14 +102,14 @@ run_install() {
   echo "WINDOW_HOURS=7" > "$BASE/.env"
   run_install
   [ "$status" -eq 0 ]
-  [[ "$(cat "$BASE/state/window_hours")" == "7" ]]
+  [ "$(cat "$BASE/state/window_hours")" = "7" ]
   grep -q 'window=7h source=".env' "$BASE/logs/install.log"
 }
 
 @test "records hardcoded-default as the source in logs/install.log when neither arg nor .env is given" {
   run_install
   [ "$status" -eq 0 ]
-  [[ "$(cat "$BASE/state/window_hours")" == "48" ]]
+  [ "$(cat "$BASE/state/window_hours")" = "48" ]
   grep -q 'window=48h source="hardcoded default"' "$BASE/logs/install.log"
 }
 
@@ -133,7 +133,7 @@ run_install() {
 @test "writes a valid plist pointing at this repo's run_cycle.sh under the test label" {
   run_install
   [ "$status" -eq 0 ]
-  [[ -f "$PLIST_PATH" ]]
+  [ -f "$PLIST_PATH" ]
   run plutil -lint "$PLIST_PATH"
   [ "$status" -eq 0 ]
   grep -q "<string>$PLIST_LABEL</string>" "$PLIST_PATH"
@@ -166,5 +166,5 @@ run_install() {
     RECRUITING_AUTOMATION_PLIST_PATH="$PLIST_PATH" \
     "$REPO_ROOT/install.sh"
   [ "$status" -eq 0 ]
-  [[ -f "$BASE_PARENT/recruiting-automation/state/expiry_epoch" ]]
+  [ -f "$BASE_PARENT/recruiting-automation/state/expiry_epoch" ]
 }
