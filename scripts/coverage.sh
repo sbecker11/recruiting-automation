@@ -78,7 +78,7 @@ echo
 set +e
 output="$(
   RA_COV_TRACE="$TRACE" RA_COV_ROOT="$ROOT" \
-  RA_COV_ORIG_ZDOTDIR="${ZDOTDIR:-$HOME}" ZDOTDIR="$WORK/zdotdir" \
+  RA_COV_ORIG_ZDOTDIR="${ZDOTDIR:-}" ZDOTDIR="$WORK/zdotdir" \
   BASH_ENV="$LIB/trace.bash" \
   bats tests/ 2>&1
 )"

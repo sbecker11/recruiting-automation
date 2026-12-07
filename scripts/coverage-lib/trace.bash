@@ -9,8 +9,9 @@
 # Only scripts of this repo outside tests/ are traced: bats itself is bash
 # and must keep its own DEBUG trap. bash 3.2 does not know the script's
 # name yet while it reads BASH_ENV ($0 is still "bash"), so the decision is
-# made the first time the trap fires, and the trap removes itself for
-# anything else.
+# made the first time the trap fires. For anything else the trap removes
+# itself — from the trap string, because bash puts back a DEBUG trap that a
+# function changed once that function returns.
 #
 # The destination is copied into a private variable on purpose: see
 # trace.zsh.
@@ -29,12 +30,9 @@ if [[ -n "${RA_COV_TRACE:-}" && -n "${RA_COV_ROOT:-}" ]]; then
           set -o functrace
           ;;
       esac
-      if [[ "$__ra_cov_state" == off ]]; then
-        trap - DEBUG
-        return 0
-      fi
     fi
+    [[ "$__ra_cov_state" == on ]] || return 1
     { echo "$1:$2" >> "$__ra_cov_out"; } 2>/dev/null || true
   }
-  trap '__ra_cov_debug "${BASH_SOURCE[0]}" "$LINENO"' DEBUG
+  trap '__ra_cov_debug "${BASH_SOURCE[0]}" "$LINENO" || trap - DEBUG' DEBUG
 fi

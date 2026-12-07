@@ -13,7 +13,9 @@
 
 if [[ -n "${RA_COV_TRACE:-}" ]]; then
   # Keep the user's own environment file in play, so a traced run sees the
-  # same PATH and options as an untraced one.
+  # same PATH and options as an untraced one. RA_COV_ORIG_ZDOTDIR is the
+  # ZDOTDIR coverage.sh was started with; when that was unset, zsh would have
+  # read $HOME/.zshenv, using whatever HOME the test passed.
   if [[ -r "${RA_COV_ORIG_ZDOTDIR:-$HOME}/.zshenv" ]]; then
     source "${RA_COV_ORIG_ZDOTDIR:-$HOME}/.zshenv"
   fi
