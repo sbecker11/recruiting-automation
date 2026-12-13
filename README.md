@@ -18,6 +18,8 @@ comms-migration (classify)
   → this repo (hourly launchd + HALT / status)
 ```
 
+Develop, commit and run this repo only on **DEV**, the development machine
+defined in the umbrella README; other machines only pull.  
 Umbrella install / ops: [`../README.md`](../README.md) (or [`docs/WORKSPACE.md`](docs/WORKSPACE.md))  
 Secrets / git-crypt: [`docs/SECRETS.md`](docs/SECRETS.md) (identical copy in each sibling)  
 Full historical detail: [`docs/REFERENCE.md`](docs/REFERENCE.md)

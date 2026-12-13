@@ -1,3 +1,4 @@
+# Location: recruiting-automation/.gitattributes — part of the recruiting-automation repo (sbecker11/recruiting-automation)
 # git-crypt (2026-08-19): .env is intentionally tracked (see .gitignore) but
 # transparently AES-256 encrypted at rest by git-crypt's clean/smudge
 # filters — GitHub only ever receives/stores the ciphertext blob, never

@@ -1,3 +1,4 @@
+# Location: recruiting-automation/.gitignore — part of the recruiting-automation repo (sbecker11/recruiting-automation)
 .DS_Store
 
 # .env is intentionally tracked as of 2026-08-19 (git-crypt-encrypted at
