@@ -1,3 +1,4 @@
+<!-- Location: recruiting-automation/README.md — part of the recruiting-automation repo (sbecker11/recruiting-automation) -->
 # recruiting-automation
 
 <a href="https://raw.githubusercontent.com/sbecker11/recruiting-automation/main/docs/architecture.png" target="_blank" rel="noopener noreferrer"><img src="docs/architecture-icon.png" width="640" height="400" alt="recruiting-automation architecture (click for the full diagram)"></a>
@@ -18,7 +19,7 @@ comms-migration (classify)
 ```
 
 Umbrella install / ops: [`../README.md`](../README.md) (or [`docs/WORKSPACE.md`](docs/WORKSPACE.md))  
-Secrets / git-crypt: [`../SECRETS.md`](docs/SECRETS.md) (or [`docs/SECRETS.md`](docs/SECRETS.md))  
+Secrets / git-crypt: [`docs/SECRETS.md`](docs/SECRETS.md) (identical copy in each sibling)  
 Full historical detail: [`docs/REFERENCE.md`](docs/REFERENCE.md)
 
 ## Quick start
@@ -32,7 +33,7 @@ brew install bats-core          # for tests
 ```
 
 Optional local override: `.env` with `WINDOW_HOURS=…` (git-crypt encrypted —
-unlock per [`../SECRETS.md`](docs/SECRETS.md)).
+unlock per [`docs/SECRETS.md`](docs/SECRETS.md)).
 
 ```bash
 ./stop.sh                       # intentional stop
@@ -87,8 +88,10 @@ Sibling `.venv/` dirs are **not relocatable** — recreate after moving repos.
 | Path | Purpose |
 |------|---------|
 | `install.sh` / `stop.sh` / `status.sh` | Lifecycle |
-| `run_cycle.sh` | One hourly tick (7 steps across siblings) |
+| `run_cycle.sh` | One hourly tick (12 steps across siblings) |
 | `ensure_running.sh` | Login safety net |
+| `run_comms_fast.sh` / `install_comms_fast.sh` / `stop_comms_fast.sh` | 3-minute intake tick (job-tracker `scripts/comms_fast_cycle.py`) |
+| `monday.sh`, `scripts/` | Monday briefing; deploy, weekly ops, coverage |
 | `lib/cycle_safety.sh` | Halt / timeout / SIGTERM trap |
 | `state/` | HALT, expiry, window metadata |
 | `logs/` | Per-cycle and install logs |

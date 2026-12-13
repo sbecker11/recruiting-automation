@@ -1,3 +1,4 @@
+<!-- Location: recruiting-automation/tests/README.md — part of the recruiting-automation repo (sbecker11/recruiting-automation) -->
 # Tests
 
 Uses [bats-core](https://github.com/bats-core/bats-core) (`brew install bats-core`).
