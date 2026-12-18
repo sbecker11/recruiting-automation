@@ -72,6 +72,19 @@ else
 fi
 echo "$WINDOW_HOURS" > "$BASE/state/window_hours"
 
+# Where a stopped schedule emails its alert (lib/cycle_safety.sh
+# escalate_alert). Kept in the gitignored state/ dir; set it once with
+# RECRUITING_AUTOMATION_ALERT_EMAIL=you@example.com ./install.sh — a plain
+# re-run keeps the saved address.
+if [[ -n "${RECRUITING_AUTOMATION_ALERT_EMAIL:-}" ]]; then
+  echo "$RECRUITING_AUTOMATION_ALERT_EMAIL" > "$BASE/state/alert_email"
+fi
+if [[ -f "$BASE/state/alert_email" ]]; then
+  echo "Halt alerts: desktop alert + email to $(head -1 "$BASE/state/alert_email")"
+else
+  echo "Halt alerts: desktop alert only (set RECRUITING_AUTOMATION_ALERT_EMAIL=… to also email)"
+fi
+
 cat > "$PLIST_PATH" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

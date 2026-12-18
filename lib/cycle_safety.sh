@@ -44,11 +44,37 @@ unload_self() {
     || true
 }
 
+# A stopped schedule has to be noticed (2026-12-18: a 14:35 halt went unseen
+# for 2+ hours — the desktop banner had faded). On top of notify(): an alert
+# window that stays until dismissed, and — when state/alert_email holds an
+# address (set by `RECRUITING_AUTOMATION_ALERT_EMAIL=… ./install.sh`) — an
+# email through Mail.app so it reaches the phone. Both run in the background
+# so the cycle still exits promptly; failures never block the halt.
+RESTART_HINT="Restart: cd ~/workspace-recruiting-automation/recruiting-automation && ./install.sh"
+
+escalate_alert() {
+  # Double quotes would end the AppleScript string literals below: swap them out.
+  local title=${1//\"/\'} body=${2//\"/\'}
+  osascript -e "display alert \"$title\" message \"$body\n\n$RESTART_HINT\" as critical" >/dev/null 2>&1 &!
+  local to=""
+  [[ -n "${STATE_DIR:-}" && -f "$STATE_DIR/alert_email" ]] && to="$(head -1 "$STATE_DIR/alert_email" 2>/dev/null)"
+  if [[ "$to" == *@* && "$to" != *\"* ]]; then
+    osascript \
+      -e 'tell application "Mail"' \
+      -e "set m to make new outgoing message with properties {subject:\"$title\", content:\"$body\n\n$RESTART_HINT\", visible:false}" \
+      -e "tell m to make new to recipient at end of to recipients with properties {address:\"$to\"}" \
+      -e 'send m' \
+      -e 'end tell' >/dev/null 2>&1 &!
+    log "Alert emailed to $to"
+  fi
+}
+
 stop_schedule() {
   local reason="$1"
   log "STOPPING SCHEDULE: $reason"
   unload_self
   notify "Recruiting automation stopped" "$reason"
+  escalate_alert "Recruiting automation stopped" "$reason"
   exit 1
 }
 

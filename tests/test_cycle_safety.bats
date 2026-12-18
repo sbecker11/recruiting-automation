@@ -153,3 +153,35 @@ HARNESS
   run grep -q "unreachable" "$LOG"
   [ "$status" -ne 0 ]
 }
+
+# 2026-12-18: a halt went unseen for 2+ hours because the notification banner
+# fades. stop_schedule now also raises a lasting alert, and emails when
+# state/alert_email holds an address. Both run in the background (&!), so
+# each test waits briefly for the stubbed osascript calls to land.
+
+@test "stop_schedule raises an alert that stays until dismissed" {
+  run_in_sandbox "stop_schedule 'job-tracker: render failed (exit 1)'"
+  [ "$status" -eq 1 ]
+  sleep 1
+  grep -q '^osascript .*display alert' "$STUB_CALLS"
+  grep -q 'render failed (exit 1)' "$STUB_CALLS"
+  grep -q 'install.sh' "$STUB_CALLS"
+  ! grep -q 'tell application "Mail"' "$STUB_CALLS"
+}
+
+@test "stop_schedule emails the alert when an address is saved" {
+  echo "me@example.com" > "$STATE_DIR/alert_email"
+  run_in_sandbox "stop_schedule 'job-tracker: render failed (exit 1)'"
+  [ "$status" -eq 1 ]
+  sleep 1
+  grep -q 'tell application "Mail"' "$STUB_CALLS"
+  grep -q 'me@example.com' "$STUB_CALLS"
+  grep -q "Alert emailed to me@example.com" "$LOG"
+}
+
+@test "stop_schedule keeps double quotes in the reason from breaking the alert" {
+  run_in_sandbox "stop_schedule 'step \"x\" failed'"
+  [ "$status" -eq 1 ]
+  sleep 1
+  grep -q "step 'x' failed" "$STUB_CALLS"
+}

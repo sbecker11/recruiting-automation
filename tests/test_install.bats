@@ -168,3 +168,25 @@ run_install() {
   [ "$status" -eq 0 ]
   [ -f "$BASE_PARENT/recruiting-automation/state/expiry_epoch" ]
 }
+
+@test "saves the halt-alert email address, and a plain re-run keeps it" {
+  run env \
+    RECRUITING_AUTOMATION_ALERT_EMAIL="me@example.com" \
+    RECRUITING_AUTOMATION_BASE="$BASE" \
+    RECRUITING_AUTOMATION_PLIST_LABEL="$PLIST_LABEL" \
+    RECRUITING_AUTOMATION_PLIST_PATH="$PLIST_PATH" \
+    "$REPO_ROOT/install.sh"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BASE/state/alert_email")" = "me@example.com" ]
+  [[ "$output" == *"email to me@example.com"* ]]
+  run_install
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BASE/state/alert_email")" = "me@example.com" ]
+}
+
+@test "without an alert address, install says halts alert on the desktop only" {
+  run_install
+  [ "$status" -eq 0 ]
+  [ ! -f "$BASE/state/alert_email" ]
+  [[ "$output" == *"desktop alert only"* ]]
+}
