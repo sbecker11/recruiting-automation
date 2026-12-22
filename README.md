@@ -51,6 +51,8 @@ unlock per [`docs/SECRETS.md`](docs/SECRETS.md)).
 | Is it healthy? | `./status.sh` (add `--json` for scripts) |
 | Restart after HALT | `./install.sh` |
 | Stop | `./stop.sh` |
+| Before putting the Mac to sleep | `./sleep.sh` (waits for a running cycle, stops both schedules; `--now` also sleeps the Mac) |
+| After waking the Mac | `./wake.sh` (restarts both schedules) |
 | Follow latest cycle | `tail -f logs/run-*.log` |
 | Install history | `tail logs/install.log` |
 | Tests | `brew install bats-core && bats tests/` |
@@ -92,6 +94,7 @@ Sibling `.venv/` dirs are **not relocatable** — recreate after moving repos.
 | `install.sh` / `stop.sh` / `status.sh` | Lifecycle |
 | `run_cycle.sh` | One hourly tick (12 steps across siblings) |
 | `ensure_running.sh` | Login safety net |
+| `sleep.sh` / `wake.sh` | Stop everything before the Mac sleeps; start it again after it wakes |
 | `run_comms_fast.sh` / `install_comms_fast.sh` / `stop_comms_fast.sh` | 3-minute intake tick (job-tracker `scripts/comms_fast_cycle.py`) |
 | `monday.sh`, `scripts/` | Monday briefing; deploy, weekly ops, coverage |
 | `lib/cycle_safety.sh` | Halt / timeout / SIGTERM trap |
