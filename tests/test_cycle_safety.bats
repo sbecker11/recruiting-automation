@@ -52,6 +52,7 @@ run_in_sandbox() {
     PLIST_LABEL="$PLIST_LABEL" PLIST_PATH="$PLIST_PATH" \
     STEP_STALL_KILL_SECS="$STEP_STALL_KILL_SECS" TIMEOUT_BIN="$TIMEOUT_BIN" \
     RECRUITING_AUTOMATION_STALE_CYCLE_HOURS="${RECRUITING_AUTOMATION_STALE_CYCLE_HOURS:-6}" \
+    RECRUITING_AUTOMATION_GMAIL_QUOTA_COOLDOWN_SECS="${RECRUITING_AUTOMATION_GMAIL_QUOTA_COOLDOWN_SECS:-65}" \
     zsh -c "source '$REPO_ROOT/lib/cycle_safety.sh'; $1"
 }
 
@@ -60,6 +61,22 @@ run_in_sandbox() {
   [ "$status" -eq 0 ]
   grep -q "OK: a trivial success" "$LOG"
   [ ! -f "$HALT_FILE" ]
+}
+
+@test "run_step waits for the Gmail quota window after a step that used it up" {
+  export RECRUITING_AUTOMATION_GMAIL_QUOTA_COOLDOWN_SECS=1
+  run_in_sandbox "run_step 'classify' echo 'Gmail quota exhausted during classify after 96 message(s)'; run_step 'triage' true"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'waiting 1s so the next step has quota' "$LOG")" -eq 1 ]
+  [ ! -f "$HALT_FILE" ]
+}
+
+@test "run_step does not wait when the step left Gmail quota alone" {
+  # An earlier step's quota line must not make a later step wait again.
+  echo "Gmail quota exhausted during classify" >> "$LOG"
+  run_in_sandbox "run_step 'render' true"
+  [ "$status" -eq 0 ]
+  ! grep -q 'so the next step has quota' "$LOG"
 }
 
 @test "run_step writes HALT_FILE and exits 1 on failure" {

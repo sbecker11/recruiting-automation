@@ -137,8 +137,23 @@ preflight_check() {
   notify_if_stale_cycle
 }
 
+# Gmail's per-user quota is a rolling 60-second window. A step that used it
+# up (it logs "Gmail quota exhausted" and exits 0) left none for the step
+# after it: from 2026-12-23 classify exhausted it every hour and triage,
+# starting seconds later, processed 0 messages cycle after cycle. So after
+# such a step, wait for the window to clear before the next one starts.
+GMAIL_QUOTA_COOLDOWN_SECS="${RECRUITING_AUTOMATION_GMAIL_QUOTA_COOLDOWN_SECS:-65}"
+
+gmail_quota_cooldown() {
+  local log_bytes_before="$1"
+  tail -c "+$(( log_bytes_before + 1 ))" "$LOG" 2>/dev/null | grep -q "Gmail quota exhausted" || return 0
+  log "Gmail quota used up in this step — waiting ${GMAIL_QUOTA_COOLDOWN_SECS}s so the next step has quota"
+  sleep "$GMAIL_QUOTA_COOLDOWN_SECS"
+}
+
 run_step() {
   local desc="$1"; shift
+  local log_bytes_before
   local attempt=0
   local max_attempts=2
   local rc=0
@@ -152,8 +167,10 @@ run_step() {
     # zsh: `if cmd; then ...; fi` then `rc=$?` is 0 — the if-compound succeeded.
     # Capture the timeout/command status in else (see test_cycle_safety.bats
     # "marks a timeout distinctly"). Regression from the 2026-08-24 lock-retry loop.
+    log_bytes_before=$(wc -c <"$LOG" 2>/dev/null || echo 0)
     if "$TIMEOUT_BIN" "$STEP_STALL_KILL_SECS" "$@" >>"$LOG" 2>&1; then
       log "OK: $desc"
+      gmail_quota_cooldown "$log_bytes_before"
       return 0
     else
       rc=$?
