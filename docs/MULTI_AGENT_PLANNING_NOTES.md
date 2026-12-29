@@ -146,5 +146,18 @@ here. They live in `~/CLAUDE.md` and in `job-tracker/var/` (gitignored).
    to re-run after a crash or HALT, writing through the existing lock.
 8. **One daily summary** as Shawn's main touch point, with the Outbox count,
    interviews first, what was done automatically, spend, and failures.
-9. **Answer the policy's open questions first**, especially CONV-5 (sending
-   email), the notify hold time, and the budgets; they change the design.
+9. **Shawn answered the policy's open questions on 2026-12-28**
+   (`decisions_2026_12_28` in the policy). They shape the design:
+   - Every outgoing message is reviewed; nothing sends after a hold, and
+     messages never graduate. The Outbox is the centre of the system.
+   - The agent pre-fills application forms (experience, skills, "why this
+     job") in its own browser profile and stops before Submit. This is the
+     usability metric; it needs a browser-automation worker that never uses
+     Shawn's own Chrome or links carrying his login tokens.
+   - Google Calendar read/write for interviews is very critical: propose
+     times, create and update events, attach a prep brief.
+   - The to-do order must be flexible and learn from what Shawn does (the
+     maintainability metric), with interviews and offers always first.
+   - Aggressive reminders keep Shawn moving; channel and quiet hours are
+     still open.
+   - Budgets and schedule stay as they are.

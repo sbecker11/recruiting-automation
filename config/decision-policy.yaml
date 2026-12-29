@@ -9,7 +9,8 @@
 # version of the pipeline (coordinator + workers + an independent checker),
 # and is meant to be read by those agents at run time once they exist.
 #
-# Status: DRAFT, written 2026-12-28 for Shawn to review. Nothing reads it yet.
+# Status: DRAFT, written 2026-12-28. Shawn answered the open questions the same
+# day (see `decisions_2026_12_28` at the end). Nothing reads it yet.
 # Planning notes for the multi-agent design: docs/MULTI_AGENT_PLANNING_NOTES.md
 #
 # Precedence:
@@ -41,9 +42,9 @@ tiers:
   notify:
     meaning: >-
       Do it after a hold period in which Shawn can cancel it, then report it.
-      For outgoing messages the message sits in the Outbox, marked "sends at
-      <time> unless you stop it".
-    hold_minutes: 120                       # basis: proposed
+      Never used for outgoing messages: every message is `review`
+      (decisions_2026_12_28 #1).
+    hold_minutes: 120                       # basis: shawn 2026-12-28 (no schedule changes)
   review:
     meaning: >-
       Prepare everything (draft, reasons, checker result) and put it in the
@@ -70,7 +71,10 @@ channels:
       prefilled Gmail compose and Shawn presses Send; the Sent scan logs it.
       Until CONV-5 is decided, "notify" for email means "draft ready, one
       click to send".
-    open_decision: Grant gmail.send (or SMTP) so approved mail goes out without a second click?
+    decided: >-
+      shawn 2026-12-28 — every outgoing message needs his approval. Whether an
+      approved email then goes out by one-click compose or by gmail.send is a
+      build detail; approval is the gate either way.
   linkedin:
     can_send_automatically: false
     why: No messaging API; LinkedIn is never driven by automation (LOG-3).
@@ -80,24 +84,34 @@ channels:
     tier_cap: review                        # basis: proposed — texts are personal
   ats_and_job_boards:
     can_send_automatically: false
-    why: Application forms, AI video interviews and portals need Shawn.
-    agent_role: prepare package and answers, give him the link.
+    why: Shawn presses Submit himself; AI video interviews need him.
+    agent_role: >-
+      open the apply page in the agent's own browser profile (never Shawn's
+      Chrome), fill in every field it can — work experience, skills, and
+      questions such as "why do you want this job" — attach the package, and
+      stop before Submit for Shawn to review (actions.prefill_application).
   phone_calls_and_meetings:
     can_send_automatically: false
     agent_role: propose times; Shawn joins.
+  google_calendar:
+    access: read and write                  # basis: shawn 2026-12-28 ("very critical")
+    agent_role: >-
+      manage interviews: read free/busy to propose times, create and update
+      the event once a time is agreed, with the lead, contacts, join link and
+      prep notes in it.
 
 # ---------------------------------------------------------------------------
 # Schedule, spend and models
 # ---------------------------------------------------------------------------
 schedule:
   runs_on: mini1 only
-  outgoing_send_window: "Mon-Fri 08:00-18:00 America/Denver"   # basis: proposed
+  outgoing_send_window: "Mon-Fri 08:00-18:00 America/Denver"   # basis: shawn 2026-12-28 (no schedule changes)
   halt_restart: auto        # basis: shawn 2026-11-03 (recruiting-automation AGENTS.md "Standing authority to restart"); tell him afterwards
 
 spend:
   llm_review_gate: framework.yaml thresholds.llm_review_min_pct   # existing
-  daily_llm_budget_usd: 5.00                # basis: proposed
-  per_run_llm_budget_usd: 1.50              # basis: proposed
+  daily_llm_budget_usd: 5.00                # basis: shawn 2026-12-28
+  per_run_llm_budget_usd: 1.50              # basis: shawn 2026-12-28
   over_budget: stop paid steps, keep free steps, say so in the summary
   heavy_work: review                        # ~/.claude/CLAUDE.md "Heavy work" list (bulk regenerations, full re-syncs, cross-repo coverage)
   models:
@@ -108,13 +122,26 @@ spend:
 # ---------------------------------------------------------------------------
 # Priorities (what the coordinator works on first)
 # ---------------------------------------------------------------------------
-priorities:                                 # basis: shawn (memory "Top priority: interviews and offers")
-  - "interviews and offers: invites, scheduling, prep, thank-you notes"
-  - recruiters waiting on Shawn (Clarify replies)
-  - follow-ups due on live leads
-  - "new pursue leads: packages and applications"
-  - triage and cleanup
-  - tooling work last
+priorities:
+  # basis: shawn (memory "Top priority: interviews and offers") for the
+  # starting order; shawn 2026-12-28 that the order must be flexible and
+  # learn from him.
+  starting_order:
+    - "interviews and offers: invites, scheduling, prep, thank-you notes"
+    - recruiters waiting on Shawn (Clarify replies)
+    - follow-ups due on live leads
+    - "new pursue leads: packages and applications"
+    - triage and cleanup
+    - tooling work last
+  learning:
+    tier: auto
+    learns_from: >-
+      what Shawn handles first, what he skips or postpones, what he rejects,
+      and how fast each kind of item moves a lead forward
+    may_change: the order of items within and across these groups
+    may_not_change: interviews and offers stay first
+    report: every change of order, with the reason, in the daily summary
+    metric: metrics.maintainability
 
 # ---------------------------------------------------------------------------
 # Actions
@@ -162,7 +189,20 @@ actions:
   generate_package_on_pursue:        {tier: auto, basis: existing, note: "checker must pass §4 house rules and banned terms before it counts as done"}
   fix_overclaims_in_package:         {tier: auto, basis: proposed, note: "rewrite to what ~/CLAUDE.md §8–§9 supports; list every change in the summary (as done 2026-12-28)"}
   generate_package_despite_pass:     {tier: review, basis: "shawn 2026-12-28 (his call, not the model's)"}
-  submit_application:                {tier: review, basis: proposed, note: "agent prepares and links; Shawn submits (channels.ats_and_job_boards)"}
+  prefill_application:
+    tier: auto
+    basis: shawn 2026-12-28
+    action: >-
+      on a pursue lead with a package, open the apply page and fill in as many
+      fields as possible — job experience and skills first, then questions
+      such as "why do you want this job" — from ~/CLAUDE.md §6–§9 and the
+      package; then put it in the Outbox for Shawn to review
+    rules: >-
+      answers pass the checker; never state pay or work authorization (leave
+      those fields for Shawn and say which); never open links carrying
+      Shawn's login tokens; use the agent's own browser profile
+    metric: metrics.usability
+  submit_application:                {tier: never, basis: "shawn 2026-12-28 — Shawn clicks Submit himself after reviewing the filled form"}
   mark_applied_from_confirmation_email: {tier: auto, basis: proposed}
 
   # --- Messages to recruiters and other people -----------------------------
@@ -170,40 +210,62 @@ actions:
   # the checker flags is never above `review`, whatever its tier here.
   first_reply_to_new_recruiter:
     tier: review
-    basis: proposed
-    graduates_to: notify            # see `graduation`
+    basis: shawn 2026-12-28 (every outgoing message is reviewed)
     note: "qualifying questions per ~/CLAUDE.md §12 and DRAFT rules"
-  reply_with_resume_when_asked:      {tier: review, basis: proposed, graduates_to: notify}
+  reply_with_resume_when_asked:      {tier: review, basis: "shawn 2026-12-28"}
   follow_up_check_in:
-    tier: notify
-    basis: proposed
+    tier: review
+    basis: shawn 2026-12-28 (was notify)
     when: framework.yaml thresholds.wait_followup_days after Shawn's last message
     limit: two check-ins per lead, then `close_no_response`
-  second_check_in_after_40_days:     {tier: notify, basis: proposed}
+  second_check_in_after_40_days:     {tier: review, basis: "shawn 2026-12-28 (was notify)"}
   close_no_response:
     tier: auto
     basis: shawn 2026-12-26 ("Closed - no reply from recruiter")
     condition: no reply after the check-in limit and 21+ days of silence   # 21 days: proposed
   slc_or_far_onsite_role:
-    tier: notify
+    tier: review                    # was notify; shawn 2026-12-28
     basis: "shawn 2026-12-26 (memory \"SLC onsite: ask before declining\")"
     action: ask for 100% remote or Lehi-hybrid first; ask for the JD only if that works
   decline_with_letter:
-    reasons_auto_ok: [location, period_too_short, no_travel, not_qualified]   # job_tracker.cli.decline_lead reasons
-    tier: notify
-    basis: proposed
-    rate_too_low: review            # touches pay; Shawn decides wording
-    other: review
+    tier: review                    # every reason, not_qualified included
+    basis: shawn 2026-12-28 (was notify for location, period_too_short, no_travel)
+    note: "rate_too_low: Shawn also decides the wording, since it touches pay"
   decline_without_letter_no_contact: {tier: auto, basis: existing, note: "job-board alert, nobody to write to (e.g. a job-board alert with no contact)"}
   answer_question_about_pay:         {tier: review, basis: "shawn (~/CLAUDE.md §2, §4 rule 12) — never put a figure in writing; Shawn handles pay himself"}
   answer_question_about_work_authorization: {tier: review, basis: "shawn (~/CLAUDE.md §4 rule 11)"}
   negotiate_terms_or_rate:           {tier: never, basis: proposed}
-  thank_you_note_after_interview:    {tier: review, basis: proposed, graduates_to: notify}
+  thank_you_note_after_interview:    {tier: review, basis: "shawn 2026-12-28"}
   reply_to_interview_invite:
     tier: review
     basis: proposed
-    note: "top priority — Outbox item at the top, with proposed times from Shawn's calendar if a calendar connector exists"
+    note: "top priority — Outbox item at the top, with proposed times from Shawn's Google Calendar"
   accept_or_decline_interview:       {tier: review, basis: proposed}
+
+  # --- Interviews on Google Calendar (shawn 2026-12-28: "very critical") ---
+  propose_interview_times_from_calendar: {tier: auto, basis: "shawn 2026-12-28", note: "times go into the reply draft, which is reviewed"}
+  create_interview_event:
+    tier: auto
+    basis: shawn 2026-12-28
+    condition: a time is agreed in writing (Shawn's approved reply, or the recruiter's confirmation of it)
+    event_holds: company, role, lead link, contacts, join link or address, prep notes
+  update_interview_event_from_recruiter:  {tier: auto, basis: proposed, note: "reschedule or new join link from the recruiter; tell Shawn at once"}
+  hold_tentative_slots:              {tier: auto, basis: proposed, note: "marked tentative; released when the time is agreed or the invite is declined"}
+  cancel_or_move_interview_event_on_own_initiative: {tier: review, basis: proposed}
+  interview_prep_brief:              {tier: auto, basis: proposed, when: "the day before, attached to the event: JD, package, §11 interview prep, thread history"}
+
+  # --- Reminders (shawn 2026-12-28: "keep me moving aggressively") --------
+  remind_shawn:
+    tier: auto
+    basis: shawn 2026-12-28
+    about:
+      - Outbox items waiting on him, oldest and interviews first
+      - interviews coming up, with the prep brief
+      - follow-ups due and recruiters waiting on him
+      - pursue leads with a ready package or a pre-filled application not yet submitted
+    style: aggressive — repeat until the item is handled or he snoozes it
+    channel: proposed — Pending Actions, the daily summary, and a phone notification for items due today (SMS via sendtext or a push notification; to Shawn only)
+    quiet_hours: proposed — none outside schedule.outgoing_send_window except interviews within 24 hours
   accept_or_decline_offer:           {tier: never, basis: proposed}
   message_to_non_recruiter_stakeholder:   # hiring manager, references, former colleagues
     tier: review
@@ -251,6 +313,8 @@ actions:
     - force-push, add ignored files with -f, or commit real contact data (comms-migration AGENTS.md)
     - write Shawn's medical details anywhere (.claude/rules/ui-dark-default.md "Privacy")
     - send anything outside schedule.outgoing_send_window
+    - send any outgoing message without Shawn's approval (shawn 2026-12-28)
+    - click Submit on an application form (shawn 2026-12-28)
 
 # ---------------------------------------------------------------------------
 # Checker (independent agent; it reviews, it does not write)
@@ -278,10 +342,11 @@ outbox:
     - "the lead in one line: company, role, status, score, last message"
     - the full draft, editable (DRAFT-7)
     - the checker result
-  buttons: [approve, edit, reject, approve_all_routine]
+  buttons: [approve, edit, reject]           # no approve-all: each message is approved on its own (shawn 2026-12-28)
   reject_asks: one-line reason, kept as feedback for the drafting agent and for graduation
   after_approve: "sends in the send window (email: one-click compose until CONV-5 is decided); logged per LOG-1"
-  notify_items: shown with a countdown and a Stop button
+  notify_items: non-message actions only, shown with a countdown and a Stop button
+  prefilled_applications: shown with the filled answers and an "open form" button; Shawn submits on the site
   reachable_from: Pending Actions page, and any Claude front end through an MCP server (planned)
 
 # ---------------------------------------------------------------------------
@@ -299,9 +364,12 @@ daily_summary:
 # Graduation: earning more autonomy
 # ---------------------------------------------------------------------------
 graduation:
+  outgoing_messages: never graduate; they stay `review` (shawn 2026-12-28)
+  applies_to: non-message actions only
   measure: per action type, the share of Outbox items approved without edits
   promote_when: 10 consecutive approvals without edits      # basis: proposed
   promotion_needs: Shawn's yes (the agent proposes it in the daily summary)
+  still_tracked_for_messages: approval-without-edit rate per message type, as a quality measure (metrics)
   demote_when: any rejection for a house-rule reason, or any message Shawn had to correct after it went out
   record: every promotion and demotion is written into this file with the date
 
@@ -314,13 +382,41 @@ audit:
   agent_runs: log per run under recruiting-automation/logs/ with actions taken and spend
 
 # ---------------------------------------------------------------------------
-# Open questions for Shawn (answer before building)
+# Metrics (how the design is judged)
 # ---------------------------------------------------------------------------
+metrics:
+  usability:                                # shawn 2026-12-28
+    - share of application fields pre-filled correctly (Shawn's edits before Submit)
+    - minutes Shawn spends per application, per Outbox item
+    - Outbox items approved without edits, per message type
+  maintainability:                          # shawn 2026-12-28
+    - the to-do order adapts without code changes (learned or edited in config)
+    - how often Shawn reorders or skips the top item (should fall over time)
+  momentum:                                 # proposed, from the reminders answer
+    - days a lead waits on Shawn; reminders sent before he acted
+    - time from interview invite to reply
+
+# ---------------------------------------------------------------------------
+# Shawn's answers to the open questions, 2026-12-28
+# ---------------------------------------------------------------------------
+decisions_2026_12_28:
+  1_sending_email: Every outgoing message needs manual approval. No message is sent after a hold.
+  2_hold_and_send_window: No changes to the pipeline schedule for now.
+  3_budgets: No changes ($5 a day, $1.50 a run).
+  4_graduation_and_order: >-
+    Messages do not graduate (follows from 1). The to-do order needs to be
+    flexible and, hopefully, self-learning; an important metric of
+    maintainability.
+  5_not_qualified_declines: Shawn reviews every "not qualified" decline before it goes out.
+  6_applications: >-
+    The agent opens the apply page and fills in as many fields as possible —
+    most importantly job experience, the skills listing and basic questions
+    like "why do you want this job" — and lets Shawn review the result before
+    he clicks Submit himself. An important metric of the system's usability.
+  7_calendar: Yes — Google Calendar management of interviews. Very critical.
+  8_reminders: Reminders to keep Shawn moving aggressively (added by Shawn).
+
 open_questions:
-  - CONV-5 — allow the pipeline to send email itself (gmail.send or SMTP)?
-  - Is a 2-hour hold right for `notify` messages, and is the send window right?
-  - Daily and per-run LLM budgets — are $5 and $1.50 right?
-  - Which messages may graduate to `notify` at all (first replies? thank-you notes?)
-  - Should declines for `not_qualified` go out without review?
-  - Should the agent ever submit an application (e.g. one-click apply) for a pursue lead?
-  - Calendar access for proposing interview times?
+  - Reminder channel and quiet hours (remind_shawn.channel, quiet_hours are proposals).
+  - Which Google account's calendar holds interviews.
+  - Whether approved email goes out by one-click compose or gmail.send (build detail, CONV-5).
