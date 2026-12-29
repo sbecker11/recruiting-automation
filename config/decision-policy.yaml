@@ -121,6 +121,16 @@ spend:
   daily_llm_budget_usd: 5.00                # basis: shawn 2026-12-28
   per_run_llm_budget_usd: 1.50              # basis: shawn 2026-12-28
   over_budget: stop paid steps, keep free steps, say so in the summary
+  spending_brief:                           # basis: shawn 2026-12-28 ("an option to be briefed on daily spending")
+    option: on by default; Shawn can turn it off or change when it comes
+    delivery: a section of the daily summary, and on demand ("what did I spend today?") from Pending Actions or any Claude front end
+    contains:                               # basis: proposed
+      - today's spend against daily_llm_budget_usd, and the week and month so far
+      - the split by action (reviews, packages, drafting, checking, prefill) and by model
+      - the most expensive leads of the day, with what was bought for each
+      - anything stopped because the budget ran out
+    alert: email (remind_shawn low_priority) when the day passes 80% of the budget   # basis: proposed
+    scope: pipeline LLM API spend; the Claude Max subscription is a fixed cost and is not counted here
   heavy_work: review                        # ~/.claude/CLAUDE.md "Heavy work" list (bulk regenerations, full re-syncs, cross-repo coverage)
   models:
     rule: ~/.claude/CLAUDE.md "Model use" — Opus by default, Fable only for hard tasks
@@ -373,7 +383,7 @@ daily_summary:
   contains:
     - what needs Shawn (Outbox count, interviews first)
     - what was done automatically, grouped by action, with an undo link where possible
-    - spend so far against the budget
+    - spend so far against the budget (spend.spending_brief, when on)
     - anything blocked or failed
 
 # ---------------------------------------------------------------------------
@@ -434,6 +444,7 @@ decisions_2026_12_28:
     Reminders to keep Shawn moving aggressively (added by Shawn). Low-priority
     reminders go to his personal email between 10:00 and 19:00; critical
     reminders are a phone call 15 minutes before any scheduled meeting.
+  10_spending_brief: An option to be briefed on daily spending.
   9_calendar_account: >-
     One Google calendar on his personal account, consolidated from Mac
     Calendar and Google Calendar by the Overlay Calendar app.
