@@ -95,10 +95,18 @@ channels:
     agent_role: propose times; Shawn joins.
   google_calendar:
     access: read and write                  # basis: shawn 2026-12-28 ("very critical")
+    account: Shawn's personal Google account (.env REMINDER_EMAIL) — the consolidated calendar
     agent_role: >-
       manage interviews: read free/busy to propose times, create and update
       the event once a time is agreed, with the lead, contacts, join link and
       prep notes in it.
+    consolidated: >-
+      shawn 2026-12-28 — the "Overlay Calendar" app (a Claude artifact app
+      installed under ~/Applications/Claude Apps/) is meant to bring every
+      appointment from Mac Calendar and Google Calendar into that one Google
+      calendar. Free/busy, new interview events and the 15-minute call
+      reminders all use it. Check what the app does today before relying on
+      it (MULTI_AGENT_PLANNING_NOTES.md).
 
 # ---------------------------------------------------------------------------
 # Schedule, spend and models
@@ -264,8 +272,16 @@ actions:
       - follow-ups due and recruiters waiting on him
       - pursue leads with a ready package or a pre-filled application not yet submitted
     style: aggressive — repeat until the item is handled or he snoozes it
-    channel: proposed — Pending Actions, the daily summary, and a phone notification for items due today (SMS via sendtext or a push notification; to Shawn only)
-    quiet_hours: proposed — none outside schedule.outgoing_send_window except interviews within 24 hours
+    levels:                                 # basis: shawn 2026-12-28
+      low_priority:
+        channel: email to Shawn's personal address (.env REMINDER_EMAIL; never committed in plain text — this repo is public)
+        window: "10:00-19:00 America/Denver"   # days not stated; proposed: every day
+        also_shown: Pending Actions and the daily summary
+      critical:
+        channel: phone call to Shawn (.env REMINDER_CALL_PHONE)
+        when: 15 minutes before every scheduled meeting on the consolidated calendar (calendar.consolidated)
+        window: any time — a meeting is a meeting
+        needs: a telephony service that can place a call (not built; see open_questions)
   accept_or_decline_offer:           {tier: never, basis: proposed}
   message_to_non_recruiter_stakeholder:   # hiring manager, references, former colleagues
     tier: review
@@ -414,9 +430,16 @@ decisions_2026_12_28:
     like "why do you want this job" — and lets Shawn review the result before
     he clicks Submit himself. An important metric of the system's usability.
   7_calendar: Yes — Google Calendar management of interviews. Very critical.
-  8_reminders: Reminders to keep Shawn moving aggressively (added by Shawn).
+  8_reminders: >-
+    Reminders to keep Shawn moving aggressively (added by Shawn). Low-priority
+    reminders go to his personal email between 10:00 and 19:00; critical
+    reminders are a phone call 15 minutes before any scheduled meeting.
+  9_calendar_account: >-
+    One Google calendar on his personal account, consolidated from Mac
+    Calendar and Google Calendar by the Overlay Calendar app.
 
 open_questions:
-  - Reminder channel and quiet hours (remind_shawn.channel, quiet_hours are proposals).
-  - Which Google account's calendar holds interviews.
+  - Telephony service for the critical-reminder call (e.g. Twilio, with its cost), and which number it calls.
+  - Low-priority reminder window — every day, or weekdays only?
+  - Overlay Calendar — does it copy events into the Google calendar today, or only show them side by side?
   - Whether approved email goes out by one-click compose or gmail.send (build detail, CONV-5).

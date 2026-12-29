@@ -158,6 +158,15 @@ here. They live in `~/CLAUDE.md` and in `job-tracker/var/` (gitignored).
      times, create and update events, attach a prep brief.
    - The to-do order must be flexible and learn from what Shawn does (the
      maintainability metric), with interviews and offers always first.
-   - Aggressive reminders keep Shawn moving; channel and quiet hours are
-     still open.
+   - Aggressive reminders keep Shawn moving: low-priority ones by email to
+     his personal address (`.env` REMINDER_EMAIL) from 10:00 to 19:00, and a
+     phone call 15 minutes before every scheduled meeting. The call needs a
+     telephony service; none is set up.
+   - One consolidated Google calendar on that personal account. Shawn's
+     "Overlay Calendar" app (a Claude artifact app under
+     `~/Applications/Claude Apps/`) is meant to bring Mac Calendar and Google
+     Calendar appointments into it. The parts read on 2026-12-28 show it reading
+     and editing events through Mac Calendar's accounts. They did not show it
+     copying events into one Google calendar. Confirm this before the
+     reminders and free/busy depend on it.
    - Budgets and schedule stay as they are.
