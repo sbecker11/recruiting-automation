@@ -1,0 +1,326 @@
+# recruiting-automation/config/decision-policy.yaml
+#
+# Decision policy: who decides what in the recruiting pipeline.
+#
+# Purpose. Shawn wants an assistant that makes decisions for him instead of
+# asking about each one. This file says, action by action, what an agent may
+# do alone, what it may do and then report, what must wait for his review,
+# and what it must never do. It is the input for planning a multi-agent
+# version of the pipeline (coordinator + workers + an independent checker),
+# and is meant to be read by those agents at run time once they exist.
+#
+# Status: DRAFT, written 2026-12-28 for Shawn to review. Nothing reads it yet.
+# Planning notes for the multi-agent design: docs/MULTI_AGENT_PLANNING_NOTES.md
+#
+# Precedence:
+#   1. ~/CLAUDE.md is the only source of candidate facts, dealbreakers, house
+#      rules and package rules. This file never restates them; it points at
+#      sections (§3 dealbreakers, §4 house rules, §12 recruiter replies...).
+#   2. job-tracker/config/framework.yaml holds thresholds (LLM gate, follow-up
+#      days). Referenced by key, never copied.
+#   3. job-tracker/docs/REQUIREMENTS.md rules (ING-, MAT-, DRAFT-, ROUTE-,
+#      LOG-...) define how each action is carried out. This file only says
+#      who decides.
+#   4. This file decides the tier of each action.
+#
+# Every entry carries `basis`:
+#   shawn     — Shawn stated or approved it (date given)
+#   existing  — current pipeline behaviour, already running without review
+#   proposed  — Claude's suggestion; Shawn must confirm or change it
+
+version: 0.1
+owner: Shawn Becker
+machine: mini1          # pipeline runs only on mini1 (~/CLAUDE.md "Machines")
+
+# ---------------------------------------------------------------------------
+# Tiers
+# ---------------------------------------------------------------------------
+tiers:
+  auto:
+    meaning: Do it, record it on the lead, include it in the daily summary.
+  notify:
+    meaning: >-
+      Do it after a hold period in which Shawn can cancel it, then report it.
+      For outgoing messages the message sits in the Outbox, marked "sends at
+      <time> unless you stop it".
+    hold_minutes: 120                       # basis: proposed
+  review:
+    meaning: >-
+      Prepare everything (draft, reasons, checker result) and put it in the
+      Outbox. Nothing happens until Shawn approves, edits or rejects it.
+  never:
+    meaning: The agent does not do this, even if asked by another agent.
+
+defaults:
+  unlisted_action: review                   # anything not listed below
+  low_confidence: raise_one_tier            # e.g. auto -> notify when unsure
+  conflicting_rules: review                 # two rules disagree -> ask Shawn
+  # Confidence is "low" when: the lead match is a guess (not MAT-1 free
+  # tiers), the JD is unresolved (EVAL-8 REVIEW NEEDED), the contact's name
+  # or company is uncertain, or the checker raised any warning.
+
+# ---------------------------------------------------------------------------
+# What channels can actually do today (limits any tier)
+# ---------------------------------------------------------------------------
+channels:
+  email_spexture:
+    can_send_automatically: false
+    why: >-
+      Not built (REQUIREMENTS CONV-5, DECIDE). Today an approved email opens a
+      prefilled Gmail compose and Shawn presses Send; the Sent scan logs it.
+      Until CONV-5 is decided, "notify" for email means "draft ready, one
+      click to send".
+    open_decision: Grant gmail.send (or SMTP) so approved mail goes out without a second click?
+  linkedin:
+    can_send_automatically: false
+    why: No messaging API; LinkedIn is never driven by automation (LOG-3).
+    agent_role: draft, and record what Shawn sent.
+  sms_sendtext:
+    can_send_automatically: true            # helper exists (LOG-2)
+    tier_cap: review                        # basis: proposed — texts are personal
+  ats_and_job_boards:
+    can_send_automatically: false
+    why: Application forms, AI video interviews and portals need Shawn.
+    agent_role: prepare package and answers, give him the link.
+  phone_calls_and_meetings:
+    can_send_automatically: false
+    agent_role: propose times; Shawn joins.
+
+# ---------------------------------------------------------------------------
+# Schedule, spend and models
+# ---------------------------------------------------------------------------
+schedule:
+  runs_on: mini1 only
+  outgoing_send_window: "Mon-Fri 08:00-18:00 America/Denver"   # basis: proposed
+  halt_restart: auto        # basis: shawn 2026-11-03 (recruiting-automation AGENTS.md "Standing authority to restart"); tell him afterwards
+
+spend:
+  llm_review_gate: framework.yaml thresholds.llm_review_min_pct   # existing
+  daily_llm_budget_usd: 5.00                # basis: proposed
+  per_run_llm_budget_usd: 1.50              # basis: proposed
+  over_budget: stop paid steps, keep free steps, say so in the summary
+  heavy_work: review                        # ~/.claude/CLAUDE.md "Heavy work" list (bulk regenerations, full re-syncs, cross-repo coverage)
+  models:
+    rule: ~/.claude/CLAUDE.md "Model use" — Opus by default, Fable only for hard tasks
+    workers: [opus, sonnet, haiku]          # basis: proposed — haiku for classification, sonnet/opus for writing
+    fable: only when a worker fails twice or the coordinator flags a hard decision
+
+# ---------------------------------------------------------------------------
+# Priorities (what the coordinator works on first)
+# ---------------------------------------------------------------------------
+priorities:                                 # basis: shawn (memory "Top priority: interviews and offers")
+  - "interviews and offers: invites, scheduling, prep, thank-you notes"
+  - recruiters waiting on Shawn (Clarify replies)
+  - follow-ups due on live leads
+  - "new pursue leads: packages and applications"
+  - triage and cleanup
+  - tooling work last
+
+# ---------------------------------------------------------------------------
+# Actions
+# ---------------------------------------------------------------------------
+actions:
+
+  # --- Intake -------------------------------------------------------------
+  classify_and_file_mail:            {tier: auto, basis: existing}
+  split_job_alert_digest:            {tier: auto, basis: "shawn 2026-12-28", note: "each job judged on its own; the digest itself is never a lead (MAT-9)"}
+  create_lead_from_posting:          {tier: auto, basis: existing}
+  fetch_jd_from_ats:                 {tier: auto, basis: existing}
+  fetch_jd_from_public_page:         {tier: auto, basis: proposed, note: "never open links carrying Shawn's login tokens (ZipRecruiter, beBee account links)"}
+  attach_pasted_jd:                  {tier: auto, basis: "shawn 2026-12-28"}
+  match_message_to_lead:             {tier: auto, basis: "existing, low_confidence: notify"}
+  merge_duplicate_leads:
+    tier: auto
+    basis: shawn 2026-12-26 ("drop leads as Closed - duplicate")
+    condition: same company and same posting (MAT-8 / same apply URL or JD)
+    otherwise: review
+
+  # --- Evaluation ---------------------------------------------------------
+  free_rule_score:                   {tier: auto, basis: existing}
+  full_llm_review:
+    tier: auto
+    basis: existing
+    condition: free score >= llm_review_gate and within spend
+    below_gate: review   # only when Shawn asks, as on 2026-12-28 for a 1-month contract role
+  correct_scorer_false_positive:
+    tier: notify
+    basis: proposed
+    note: >-
+      e.g. Go listed as one of six languages flagged as load-bearing,
+      JavaScript reported as a gap. The agent records its corrected §11 read
+      on the lead; it does not change framework.yaml without review.
+  verdict_pass_on_hard_dealbreaker:
+    tier: auto
+    basis: proposed
+    note: "close as skipped with the decline reason; letter rules below"
+  verdict_pass_on_soft_or_confirmable_dealbreaker:
+    tier: review
+    basis: proposed
+    note: "e.g. remote unstated, contract length unclear — draft the one clarifying question instead"
+
+  # --- Packages -----------------------------------------------------------
+  generate_package_on_pursue:        {tier: auto, basis: existing, note: "checker must pass §4 house rules and banned terms before it counts as done"}
+  fix_overclaims_in_package:         {tier: auto, basis: proposed, note: "rewrite to what ~/CLAUDE.md §8–§9 supports; list every change in the summary (as done 2026-12-28)"}
+  generate_package_despite_pass:     {tier: review, basis: "shawn 2026-12-28 (his call, not the model's)"}
+  submit_application:                {tier: review, basis: proposed, note: "agent prepares and links; Shawn submits (channels.ats_and_job_boards)"}
+  mark_applied_from_confirmation_email: {tier: auto, basis: proposed}
+
+  # --- Messages to recruiters and other people -----------------------------
+  # Every outgoing message passes the checker first (see `checker`). A message
+  # the checker flags is never above `review`, whatever its tier here.
+  first_reply_to_new_recruiter:
+    tier: review
+    basis: proposed
+    graduates_to: notify            # see `graduation`
+    note: "qualifying questions per ~/CLAUDE.md §12 and DRAFT rules"
+  reply_with_resume_when_asked:      {tier: review, basis: proposed, graduates_to: notify}
+  follow_up_check_in:
+    tier: notify
+    basis: proposed
+    when: framework.yaml thresholds.wait_followup_days after Shawn's last message
+    limit: two check-ins per lead, then `close_no_response`
+  second_check_in_after_40_days:     {tier: notify, basis: proposed}
+  close_no_response:
+    tier: auto
+    basis: shawn 2026-12-26 ("Closed - no reply from recruiter")
+    condition: no reply after the check-in limit and 21+ days of silence   # 21 days: proposed
+  slc_or_far_onsite_role:
+    tier: notify
+    basis: "shawn 2026-12-26 (memory \"SLC onsite: ask before declining\")"
+    action: ask for 100% remote or Lehi-hybrid first; ask for the JD only if that works
+  decline_with_letter:
+    reasons_auto_ok: [location, period_too_short, no_travel, not_qualified]   # job_tracker.cli.decline_lead reasons
+    tier: notify
+    basis: proposed
+    rate_too_low: review            # touches pay; Shawn decides wording
+    other: review
+  decline_without_letter_no_contact: {tier: auto, basis: existing, note: "job-board alert, nobody to write to (e.g. a job-board alert with no contact)"}
+  answer_question_about_pay:         {tier: review, basis: "shawn (~/CLAUDE.md §2, §4 rule 12) — never put a figure in writing; Shawn handles pay himself"}
+  answer_question_about_work_authorization: {tier: review, basis: "shawn (~/CLAUDE.md §4 rule 11)"}
+  negotiate_terms_or_rate:           {tier: never, basis: proposed}
+  thank_you_note_after_interview:    {tier: review, basis: proposed, graduates_to: notify}
+  reply_to_interview_invite:
+    tier: review
+    basis: proposed
+    note: "top priority — Outbox item at the top, with proposed times from Shawn's calendar if a calendar connector exists"
+  accept_or_decline_interview:       {tier: review, basis: proposed}
+  accept_or_decline_offer:           {tier: never, basis: proposed}
+  message_to_non_recruiter_stakeholder:   # hiring manager, references, former colleagues
+    tier: review
+    basis: proposed
+
+  # --- Lead status --------------------------------------------------------
+  record_rejection_email:            {tier: auto, basis: existing}
+  record_interview_invite:           {tier: auto, basis: existing, plus: "notify Shawn at once"}
+  close_lead_not_interested:         {tier: review, basis: proposed, note: "Shawn's own judgement; agent may recommend"}
+  reopen_lead:                       {tier: review, basis: proposed}
+  bulk_status_change:
+    tier: review
+    basis: shawn 2026-12-26 (bulk close of ~41 old ATS applications needed his OK)
+    threshold_leads: 10             # more than this in one action = bulk; basis: proposed
+
+  # --- Data and records ---------------------------------------------------
+  write_leads_db:
+    tier: auto
+    basis: existing
+    rules: "always through scripts/with_db_lock.py; back up var/leads.db into var/backups/ before any multi-row change"
+  data_cleanup_of_bad_records:
+    tier: review
+    basis: shawn 2026-12-28 (job-alert digest cleanup — he approved the plan first)
+  delete_lead_or_conversation:       {tier: review, basis: proposed}
+
+  # --- Candidate profile --------------------------------------------------
+  propose_profile_change:            {tier: review, basis: "shawn (~/CLAUDE.md is canonical)"}
+  edit_profile_without_shawn:        {tier: never, basis: "shawn (~/CLAUDE.md \"Hard constraints\")"}
+  invent_experience_metrics_or_claims: {tier: never, basis: "shawn (~/CLAUDE.md §4 rule 13)"}
+
+  # --- Code and tooling ---------------------------------------------------
+  fix_pipeline_bug_on_branch:        {tier: auto, basis: proposed, condition: "tests pass at the 85% coverage floor"}
+  commit_and_push_to_main:           {tier: review, basis: proposed, note: "memory: 'commit and push' means merge to main and push"}
+  delete_merged_branches:            {tier: auto, basis: "shawn (memory \"Delete branches after merge\")"}
+  change_dealbreakers_or_thresholds: {tier: review, basis: proposed, note: "framework.yaml and ~/CLAUDE.md §3 must stay in step (verify_framework_sync.py)"}
+  change_routing_rules:              {tier: review, basis: proposed, note: "comms-migration owns routing"}
+
+  # --- Never, whatever the tier above ------------------------------------
+  never_list:
+    - state a pay figure, rate or range in any message or document (~/CLAUDE.md §4 rule 12)
+    - state work authorization, citizenship or sponsorship in any document (~/CLAUDE.md §4 rule 11)
+    - send from a mailbox or account other than Shawn's own recruiting addresses
+    - drive Shawn's own Chrome, or the built-in browser, without his ask in that turn (.claude/rules/no-built-in-browser.md)
+    - run pipeline processes on HomeOffice
+    - force-push, add ignored files with -f, or commit real contact data (comms-migration AGENTS.md)
+    - write Shawn's medical details anywhere (.claude/rules/ui-dark-default.md "Privacy")
+    - send anything outside schedule.outgoing_send_window
+
+# ---------------------------------------------------------------------------
+# Checker (independent agent; it reviews, it does not write)
+# ---------------------------------------------------------------------------
+checker:
+  runs_on: every outgoing message and every package before it reaches the Outbox
+  independent: true       # gets the message, lead, JD and ~/CLAUDE.md — not the writer's reasoning
+  checks:
+    - ~/CLAUDE.md §4 house rules and banned terms
+    - ~/CLAUDE.md §12 recruiter-reply rules (sign-off "Best, Shawn", no pay, no work authorization)
+    - DRAFT-1 greeting, DRAFT-5 signature, DRAFT-10 quality checks (pending-actions-ui/src/lib/replyQuality.ts)
+    - claims supported by ~/CLAUDE.md §6–§9 only
+    - does not re-ask what the recruiter already answered
+    - right recipient, right lead, right channel (ROUTE- rules)
+  result: pass | fixable (with the fix) | block (with the reason)
+  on_block: review, whatever the action's tier
+
+# ---------------------------------------------------------------------------
+# Outbox (the one place Shawn reviews)
+# ---------------------------------------------------------------------------
+outbox:
+  item_shows:
+    - who it goes to, the channel, and when it will send
+    - why the agent wants to send it (one line)
+    - "the lead in one line: company, role, status, score, last message"
+    - the full draft, editable (DRAFT-7)
+    - the checker result
+  buttons: [approve, edit, reject, approve_all_routine]
+  reject_asks: one-line reason, kept as feedback for the drafting agent and for graduation
+  after_approve: "sends in the send window (email: one-click compose until CONV-5 is decided); logged per LOG-1"
+  notify_items: shown with a countdown and a Stop button
+  reachable_from: Pending Actions page, and any Claude front end through an MCP server (planned)
+
+# ---------------------------------------------------------------------------
+# Daily summary
+# ---------------------------------------------------------------------------
+daily_summary:
+  when: weekdays 07:30 America/Denver       # basis: proposed
+  contains:
+    - what needs Shawn (Outbox count, interviews first)
+    - what was done automatically, grouped by action, with an undo link where possible
+    - spend so far against the budget
+    - anything blocked or failed
+
+# ---------------------------------------------------------------------------
+# Graduation: earning more autonomy
+# ---------------------------------------------------------------------------
+graduation:
+  measure: per action type, the share of Outbox items approved without edits
+  promote_when: 10 consecutive approvals without edits      # basis: proposed
+  promotion_needs: Shawn's yes (the agent proposes it in the daily summary)
+  demote_when: any rejection for a house-rule reason, or any message Shawn had to correct after it went out
+  record: every promotion and demotion is written into this file with the date
+
+# ---------------------------------------------------------------------------
+# Audit
+# ---------------------------------------------------------------------------
+audit:
+  every_auto_action: note on the lead (timestamped, with the reason), as set_lead_status already does
+  every_sent_message: logged as an outbound conversation (LOG-1)
+  agent_runs: log per run under recruiting-automation/logs/ with actions taken and spend
+
+# ---------------------------------------------------------------------------
+# Open questions for Shawn (answer before building)
+# ---------------------------------------------------------------------------
+open_questions:
+  - CONV-5 — allow the pipeline to send email itself (gmail.send or SMTP)?
+  - Is a 2-hour hold right for `notify` messages, and is the send window right?
+  - Daily and per-run LLM budgets — are $5 and $1.50 right?
+  - Which messages may graduate to `notify` at all (first replies? thank-you notes?)
+  - Should declines for `not_qualified` go out without review?
+  - Should the agent ever submit an application (e.g. one-click apply) for a pursue lead?
+  - Calendar access for proposing interview times?
