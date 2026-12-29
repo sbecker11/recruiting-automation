@@ -243,7 +243,7 @@ Each has a recommended answer; the plan assumes it unless he says otherwise.
 
 1. **Send on Approve.** When Shawn approves an email in the Outbox, the
    pipeline sends it over SMTP from the Spexture address. This closes
-   REQUIREMENTS CONV-5. *Recommended: yes.* It is the largest single saving.
+   REQUIREMENTS CONV-5. **Decided: yes (Shawn, 2026-12-29).**
 2. **How far "no Google Mail" goes.** *Recommended:* the recruiting pipeline
    now; the personal-mail sorter later; Google Calendar stays, since the
    policy calls it critical and it is not mail.

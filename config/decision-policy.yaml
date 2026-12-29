@@ -67,14 +67,15 @@ channels:
   email_spexture:
     can_send_automatically: false
     why: >-
-      Not built (REQUIREMENTS CONV-5, DECIDE). Today an approved email opens a
-      prefilled Gmail compose and Shawn presses Send; the Sent scan logs it.
-      Until CONV-5 is decided, "notify" for email means "draft ready, one
-      click to send".
+      Not built (REQUIREMENTS CONV-5, decided 2026-12-29). Today an approved
+      email opens a prefilled Gmail compose and Shawn presses Send; the Sent
+      scan logs it.
     decided: >-
-      shawn 2026-12-28 — every outgoing message needs his approval. Whether an
-      approved email then goes out by one-click compose or by gmail.send is a
-      build detail; approval is the gate either way.
+      shawn 2026-12-28 — every outgoing message needs his approval.
+      shawn 2026-12-29 — once he approves an email in the Outbox, the pipeline
+      sends it itself from his spexture.com address (SMTP; no Gmail compose,
+      no Gmail send permission). REQUIREMENTS CONV-5 records what a send must
+      do. Not built yet; until it is, the one-click compose stays.
   linkedin:
     can_send_automatically: false
     why: No messaging API; LinkedIn is never driven by automation (LOG-3).
@@ -370,7 +371,7 @@ outbox:
     - the checker result
   buttons: [approve, edit, reject]           # no approve-all: each message is approved on its own (shawn 2026-12-28)
   reject_asks: one-line reason, kept as feedback for the drafting agent and for graduation
-  after_approve: "sends in the send window (email: one-click compose until CONV-5 is decided); logged per LOG-1"
+  after_approve: "sends in the send window (email: the pipeline sends it from the Spexture address, CONV-5; one-click compose until that is built); logged per LOG-1"
   notify_items: non-message actions only, shown with a countdown and a Stop button
   prefilled_applications: shown with the filled answers and an "open form" button; Shawn submits on the site
   reachable_from: Pending Actions page, and any Claude front end through an MCP server (planned)
@@ -452,4 +453,8 @@ decisions_2026_12_28:
 open_questions:
   - Telephony service for the critical-reminder call (e.g. Twilio, with its cost), and which number it calls — shawn 2026-12-28: to be determined.
   - Overlay Calendar — Shawn is not sure how well it works (2026-12-28). Test it first: does it copy Mac Calendar events into the Google calendar, keep them in step, and avoid duplicates? Fix or replace it before reminders and free/busy depend on it.
-  - Whether approved email goes out by one-click compose or gmail.send (build detail, CONV-5).
+
+decisions_2026_12_29:
+  1_send_on_approve: >-
+    When Shawn approves an email in the Outbox, the pipeline sends the message
+    itself from his spexture.com email address.
