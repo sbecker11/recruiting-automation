@@ -16,8 +16,8 @@ leaving, and whether a live lead ever sits unattended.
 
 | Goal (Shawn, 2026-12-29) | Measure | Today (measured 2026-12-29) | Target |
 |---|---|---|---|
-| No opportunity lost to slow replies | Time from a personal recruiter message arriving to a checked draft in the Outbox | Up to 1 hour for the cycle alone, longer when it is stopped | Under 5 minutes |
-| | Time from arrival to Shawn's reply being sent | Median 56 hours; 13% within 1 hour, 33% within 24 hours, 45% over 3 days (98 leads since September; first inbound to first outbound, so job-alert mail inflates it somewhat) | Median under 2 working hours |
+| No opportunity lost to slow replies | Time from a personal recruiter message arriving to a reviewed lead with a checked draft | About 3 minutes to a notification on mini1's screen; up to 1 hour for the review; longer when stopped | Under 5 minutes, on the phone |
+| | Time from arrival to Shawn's reply being sent | Median 62 hours over 120 days (152 waits); 28 hours over the last 30 days (48 waits, 6% within 1 hour, 40% within 24 hours, 13 still open). From `job-tracker/scripts/response_times.py` | Median under 2 working hours |
 | | Share of the month the pipeline was taking in mail | 58.9% in December | Over 99% for intake |
 | A working lead management system | Live leads with an owner, a next action and a due time | Not recorded as fields; derived on each page render | 100% |
 | Issues handled intelligently | Faults that reach Shawn as a stopped pipeline | Manual stops, and about 970 "Gmail quota exhausted" deferrals logged in December | Faults are retried, quarantined or reported with a proposed fix; intake never stops for them |
@@ -58,10 +58,15 @@ Three causes, in order of size:
 
 1. **Nothing reaches Shawn until he opens a page on mini1.** There is no push
    to his phone and no way to approve away from the desk.
-2. **Intake is a batch job that depends on Gmail.** The hourly cycle reads the
-   Gmail API, which ran out of quota hundreds of times this month. The
-   3-minute cycle is offline-only and brings in no new mail. When the schedule
-   is asleep or halted, nothing is read at all.
+2. **New mail is seen quickly but not acted on.** The 3-minute cycle does
+   read the mailboxes and raises a notification on mini1's screen
+   (corrected 2026-12-29 after reading `job-tracker/scripts/comms_fast_cycle.py`;
+   an earlier draft said it brought in no new mail). But it runs without JD
+   resolve, the paid review or package generation, so the fit read and a
+   considered draft wait for the hourly cycle or the "Check inbox now"
+   button. It also depends on the Gmail API, which ran out of quota hundreds
+   of times this month, and when the schedule is asleep or halted nothing is
+   read at all.
 3. **Every reply takes several steps in several windows.** Open the page, open
    Gmail compose, press Send, wait for the Sent scan to record it.
 
