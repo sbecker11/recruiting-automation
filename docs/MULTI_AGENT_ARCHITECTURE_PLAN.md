@@ -165,6 +165,29 @@ run in the agent's own browser profile, stopping before Submit.
 
 Target for steps 1–4: under 5 minutes, with no hourly wait anywhere.
 
+### 4.5 Fast lane for high-value invitations (Shawn, 2026-12-29)
+
+Shawn wants to answer a high-value recruiter invitation at once, and well.
+The fast lane is the same path as §4.4 with nothing batched and a phone
+alert at the end:
+
+- **What qualifies:** an interview invite, or a personal message from a human
+  recruiter about a role that clears the dealbreaker sweep and the free
+  score gate. Job alerts and digests never qualify.
+- **What Shawn gets, within minutes of arrival:** one alert on his phone with
+  the lead in a line (company, role, fit, anything to confirm), a checked
+  reply draft, and Approve. The full review and the résumé package are
+  produced in parallel; the first reply does not wait for the package unless
+  the recruiter asked for a résumé.
+- **What "at once" depends on:** the mailbox being watched live. Measured over
+  the last 30 days, about 4 in 10 personal recruiter messages arrived at the
+  Spexture mailbox (already readable over IMAP), about 4 in 10 at the
+  recruiting Gmail hub (needs an app password before it can be watched), and
+  about 2 in 10 on LinkedIn (seen through LinkedIn's notification mail; the
+  reply there is always pasted by Shawn).
+- **Outside the send window** the alert still comes; the reply to an invite
+  sends as soon as he approves it (§9, question 5).
+
 ## 5. Lead management
 
 - **Two kinds of record.** A *posting* comes from a job alert or a board and
