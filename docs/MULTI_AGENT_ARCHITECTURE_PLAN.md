@@ -185,8 +185,11 @@ alert at the end:
   recruiting Gmail hub (needs an app password before it can be watched), and
   about 2 in 10 on LinkedIn (seen through LinkedIn's notification mail; the
   reply there is always pasted by Shawn).
-- **Outside the send window** the alert still comes; the reply to an invite
-  sends as soon as he approves it (§9, question 5).
+- **Business hours first (Shawn, 2026-12-29):** the phone alert is for
+  invitations that arrive in normal business hours (Mon–Fri 08:00–18:00
+  Mountain, the policy's window). One that arrives outside them is drafted
+  and checked straight away and sits at the top of the queue for 08:00, with
+  no alert in the night.
 
 ## 5. Lead management
 
