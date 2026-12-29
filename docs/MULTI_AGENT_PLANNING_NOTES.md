@@ -167,6 +167,8 @@ here. They live in `~/CLAUDE.md` and in `job-tracker/var/` (gitignored).
      `~/Applications/Claude Apps/`) is meant to bring Mac Calendar and Google
      Calendar appointments into it. The parts read on 2026-12-28 show it reading
      and editing events through Mac Calendar's accounts. They did not show it
-     copying events into one Google calendar. Confirm this before the
-     reminders and free/busy depend on it.
+     copying events into one Google calendar. Shawn is not sure how well it
+     works, so test it first (copying, staying in step, no duplicates) and
+     fix or replace it before the reminders and free/busy depend on it.
+     The telephony service for the call is still to be decided.
    - Budgets and schedule stay as they are.

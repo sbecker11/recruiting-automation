@@ -275,7 +275,7 @@ actions:
     levels:                                 # basis: shawn 2026-12-28
       low_priority:
         channel: email to Shawn's personal address (.env REMINDER_EMAIL; never committed in plain text — this repo is public)
-        window: "10:00-19:00 America/Denver"   # days not stated; proposed: every day
+        window: "every day 10:00-19:00 America/Denver"   # basis: shawn 2026-12-28 ("every day for now")
         also_shown: Pending Actions and the daily summary
       critical:
         channel: phone call to Shawn (.env REMINDER_CALL_PHONE)
@@ -439,7 +439,6 @@ decisions_2026_12_28:
     Calendar and Google Calendar by the Overlay Calendar app.
 
 open_questions:
-  - Telephony service for the critical-reminder call (e.g. Twilio, with its cost), and which number it calls.
-  - Low-priority reminder window — every day, or weekdays only?
-  - Overlay Calendar — does it copy events into the Google calendar today, or only show them side by side?
+  - Telephony service for the critical-reminder call (e.g. Twilio, with its cost), and which number it calls — shawn 2026-12-28: to be determined.
+  - Overlay Calendar — Shawn is not sure how well it works (2026-12-28). Test it first: does it copy Mac Calendar events into the Google calendar, keep them in step, and avoid duplicates? Fix or replace it before reminders and free/busy depend on it.
   - Whether approved email goes out by one-click compose or gmail.send (build detail, CONV-5).
