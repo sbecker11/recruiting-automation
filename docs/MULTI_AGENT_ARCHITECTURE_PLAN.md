@@ -20,7 +20,7 @@ leaving, and whether a live lead ever sits unattended.
 | | Time from arrival to Shawn's reply being sent | Median 62 hours over 120 days (152 waits); 28 hours over the last 30 days (48 waits, 6% within 1 hour, 40% within 24 hours, 13 still open). From `job-tracker/scripts/response_times.py` | Median under 2 working hours |
 | | Share of the month the pipeline was taking in mail | 58.9% in December | Over 99% for intake |
 | A working lead management system | Live leads with an owner, a next action and a due time | Not recorded as fields; derived on each page render | 100% |
-| Issues handled intelligently | Faults that reach Shawn as a stopped pipeline | Manual stops, and about 970 "Gmail quota exhausted" deferrals logged in December | Faults are retried, quarantined or reported with a proposed fix; intake never stops for them |
+| Issues handled intelligently | Faults that reach Shawn as a stopped pipeline, or that nobody notices | Manual stops; and 336 of 415 hourly runs in December were cut short by a Gmail rate limit for three weeks before it was fixed (planning notes §3.8) | Faults are retried, quarantined or reported with a proposed fix; intake never stops for them |
 | Better usability | Minutes per reply and per application; items approved without edits | Not measured | Measured from day one (policy `metrics`) |
 | No Google Mail dependency | Code paths that need the Gmail API, Gmail labels, Gmail compose or Gmail forwarding | About 80 source files across the three repos | Zero in the recruiting pipeline |
 
@@ -65,9 +65,10 @@ Three causes, in order of size:
    an earlier draft said it brought in no new mail). But it runs without JD
    resolve, the paid review or package generation, so the fit read and a
    considered draft wait for the hourly cycle or the "Check inbox now"
-   button. It also depends on the Gmail API, which ran out of quota hundreds
-   of times this month, and when the schedule is asleep or halted nothing is
-   read at all.
+   button. For most of December the hourly Gmail steps were also cut short by
+   a rate limit: a classifier fault, fixed 2026-12-24 (planning notes §3.8),
+   not a reason in itself to leave the Gmail API. When the schedule is asleep
+   or halted nothing is read at all.
 3. **Replying is still tied to the desk.** The page already sends email from
    the Spexture address in two clicks and logs it (ROUTE-9, built
    2026-12-23; an earlier draft of this plan said replies went through Gmail
@@ -226,7 +227,7 @@ What Gmail does today, and what replaces it:
 | Gmail's role today | Replacement | Phase |
 |---|---|---|
 | Hub inbox that four mailboxes forward into | Gateway reads each mailbox directly; dedup on Message-ID | 1 |
-| Gmail API reads (quota-limited) | IMAP with IDLE | 1 |
+| Gmail API reads | IMAP with IDLE (login tested 2026-12-29). The gain is seeing mail in seconds and dropping the dependency; the December quota fault is already fixed | 1 |
 | Labels as a copy of lead state; label re-sync and drift audit | State in `leads.db` only | 2 |
 | Prefilled compose window for sending | Done 2026-12-23 for email replies (ROUTE-9); compose remains only as a last-resort link | done |
 | Sent-folder scan and the blind copy to the Gmail hub | Already logged at send time by ROUTE-9; drop the blind copy and the scan | 2 |

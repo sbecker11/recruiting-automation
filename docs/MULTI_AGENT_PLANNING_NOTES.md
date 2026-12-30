@@ -97,6 +97,24 @@ here. They live in `~/CLAUDE.md` and in `job-tracker/var/` (gitignored).
    beBee account links) include his auth tokens; agents must not fetch them or
    send them to outside services.
 
+8. **The hourly Gmail steps were rate-limited for most of December
+   (found 2026-12-29, from `logs/run-202612*.log`).** 336 of 415 hourly runs
+   printed "Gmail quota exhausted". In 306 of them the first step to fail was
+   the comms-migration classifier: every hour it fetched and re-labelled
+   every inbox message again (about 120), which used up the Gmail API's
+   per-user rate allowance in about 30 seconds. Every later Gmail step in the
+   same run then gave up as well; the recruiter-inbox triage, which creates
+   leads and runs the full review, was blocked about 280 times. Fixed in
+   comms-migration `b18cc31` (2026-12-24, "Classify each inbox message once
+   per rules version"): from 2026-12-25 to 2026-12-29, 0 of 53 runs hit the
+   limit. Three things follow. The quota is not a reason to leave the Gmail
+   API. Reply times measured over December include this fault, so re-measure
+   (`job-tracker/scripts/response_times.py`) before judging a change. And the
+   log line hides the cause: the same words are printed for a rate limit and
+   for a dropped connection, and the error text is not logged.
+   **Suggestion:** a check that counts runs cut short per day and reports it,
+   so a fault like this is seen in a day, not a month.
+
 ## 4. Known open items (not yet fixed)
 
 - Some job-alert messages are still attached to the wrong lead (left over from
@@ -105,6 +123,12 @@ here. They live in `~/CLAUDE.md` and in `job-tracker/var/` (gitignored).
   in" label and an orphan follow-up draft.
 - `list_leads.py --show-communications` crashes on a lead whose
   `llm_dealbreaker_notes` is not JSON.
+- A Gmail rate limit still ends that step for the hour with no short wait
+  and retry (`execute_gmail` in job-tracker `email/gmail_reader.py` and
+  comms-migration `classifier/gmail_client.py`). Harmless since the
+  2026-12-24 fix; one busy hour could block triage again.
+- The "Gmail quota exhausted" log line does not say whether it was a rate
+  limit or a dropped connection, and does not log the error.
 - Live check still owed: new digest mail should arrive as one lead per job.
 - ~~REQUIREMENTS CONV-5 undecided~~ — wrong when written: the page has sent email from the Spexture address since 2026-12-23 (ROUTE-9). Shawn confirmed it 2026-12-29.
 - The LinkedIn export importer (LOG-6) has not been run on a real export.
