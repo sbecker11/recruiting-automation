@@ -123,12 +123,15 @@ here. They live in `~/CLAUDE.md` and in `job-tracker/var/` (gitignored).
   in" label and an orphan follow-up draft.
 - `list_leads.py --show-communications` crashes on a lead whose
   `llm_dealbreaker_notes` is not JSON.
-- A Gmail rate limit still ends that step for the hour with no short wait
-  and retry (`execute_gmail` in job-tracker `email/gmail_reader.py` and
-  comms-migration `classifier/gmail_client.py`). Harmless since the
-  2026-12-24 fix; one busy hour could block triage again.
-- The "Gmail quota exhausted" log line does not say whether it was a rate
-  limit or a dropped connection, and does not log the error.
+- ~~A Gmail rate limit ends that step for the hour with no short wait and
+  retry~~ — built 2026-12-30 (job-tracker REQUIREMENTS SYS-4a): both
+  `execute_gmail` wrappers wait 5, 20, then 40 seconds and retry, with at
+  most 180 seconds of waiting per process, then defer as before. Tests only;
+  no live rate limit has been seen since the 2026-12-24 fix.
+- ~~The "Gmail quota exhausted" log line does not say whether it was a rate
+  limit or a dropped connection, and does not log the error~~ — fixed
+  2026-12-30 with the item above: the line names the fault and ends with the
+  error text.
 - Live check still owed: new digest mail should arrive as one lead per job.
 - ~~REQUIREMENTS CONV-5 undecided~~ — wrong when written: the page has sent email from the Spexture address since 2026-12-23 (ROUTE-9). Shawn confirmed it 2026-12-29.
 - The LinkedIn export importer (LOG-6) has not been run on a real export.
