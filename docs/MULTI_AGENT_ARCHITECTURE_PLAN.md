@@ -43,8 +43,9 @@ points need attention before agents read it at run time:
    keep the tier only for future non-message actions.
 4. **Thirty-three entries are still `basis: proposed`.** Most are safe
    defaults. The ones that change behaviour and need a yes or no are in §9.
-5. **It assumes Gmail.** `channels.email_spexture` describes Gmail compose,
-   and `reminders` and `google_calendar` assume a Google account. §6 replaces
+5. **It assumes Gmail.** `channels.email_spexture` described Gmail compose
+   (corrected 2026-12-29: the page has sent from the Spexture address since
+   2026-12-23, REQUIREMENTS ROUTE-9), and `reminders` and `google_calendar` assume a Google account. §6 replaces
    the mail parts. The calendar stays on Google unless Shawn says otherwise
    (§9, question 2).
 
@@ -67,8 +68,10 @@ Three causes, in order of size:
    button. It also depends on the Gmail API, which ran out of quota hundreds
    of times this month, and when the schedule is asleep or halted nothing is
    read at all.
-3. **Every reply takes several steps in several windows.** Open the page, open
-   Gmail compose, press Send, wait for the Sent scan to record it.
+3. **Replying is still tied to the desk.** The page already sends email from
+   the Spexture address in two clicks and logs it (ROUTE-9, built
+   2026-12-23; an earlier draft of this plan said replies went through Gmail
+   compose). What is missing is the same action away from mini1.
 
 More agents do not fix any of these on their own. The design below fixes the
 transport and the approval path first, then puts agents where judgment is
@@ -110,9 +113,11 @@ needed.
 - **One row per message, keyed by the RFC Message-ID.** A message that arrives
   through two mailboxes is stored once. This removes the "one message, two
   paths, two outcomes" fault at the root.
-- **Sends approved mail over SMTP** from the Spexture address, saves the copy
-  to the Sent folder, and records the outbound conversation at the moment of
-  sending. No compose window, no Sent scan, no BCC to a tracking inbox.
+- **Sends approved mail** through the existing Spexture send path
+  (`job-tracker/src/job_tracker/pipeline/spexture_send.py`, ROUTE-9), which
+  already files the Sent copy and logs the message at send time. Still to
+  remove: its blind copy to the recruiting Gmail mailbox and the Sent scan
+  that reads it.
 - Keeps running when paid steps are paused, asleep or over budget. It costs
   nothing to run and it is what makes overnight mail visible at 08:00.
 
@@ -223,8 +228,8 @@ What Gmail does today, and what replaces it:
 | Hub inbox that four mailboxes forward into | Gateway reads each mailbox directly; dedup on Message-ID | 1 |
 | Gmail API reads (quota-limited) | IMAP with IDLE | 1 |
 | Labels as a copy of lead state; label re-sync and drift audit | State in `leads.db` only | 2 |
-| Prefilled compose window for sending | SMTP send on Approve | 2 |
-| Sent-folder scan to log what was sent | Logged at send time | 2 |
+| Prefilled compose window for sending | Done 2026-12-23 for email replies (ROUTE-9); compose remains only as a last-resort link | done |
+| Sent-folder scan and the blind copy to the Gmail hub | Already logged at send time by ROUTE-9; drop the blind copy and the scan | 2 |
 | OAuth tokens that need an interactive re-login | Per-mailbox app passwords in `.env` | 1 |
 | Mail classification run inside Gmail by comms-migration | Intake agent on the gateway's stored messages | 3 |
 | The recruiting Gmail address itself, known to recruiters and job boards | Forward it to the Spexture mailbox with a Gmail setting (set once, no API); change the address on profiles; stop reading it directly after a quiet period | 6 |
@@ -274,7 +279,8 @@ Each has a recommended answer; the plan assumes it unless he says otherwise.
 
 1. **Send on Approve.** When Shawn approves an email in the Outbox, the
    pipeline sends it over SMTP from the Spexture address. This closes
-   REQUIREMENTS CONV-5. **Decided: yes (Shawn, 2026-12-29).**
+   REQUIREMENTS CONV-5. **Decided: yes (Shawn, 2026-12-29).** Already built
+   for email replies from the page (ROUTE-9, 2026-12-23).
 2. **How far "no Google Mail" goes.** *Recommended:* the recruiting pipeline
    now; the personal-mail sorter later; Google Calendar stays, since the
    policy calls it critical and it is not mail.
@@ -299,7 +305,7 @@ run beside it.
 |---|---|---|
 | **0. Baseline** | Decisions in §9. The response-time measures as a script. The replay harness over past mail and decisions. Pick the agent runtime after reading current Anthropic documentation (API tool loops or the Agent SDK). | Numbers in §1 reproduce from one command |
 | **1. Gateway** | IMAP IDLE connectors, `messages` table, dedup, shadow beside the current triage. | Seven days with every message seen by the old path also in `messages`, each once, within a minute |
-| **2. Outbox and send** | `outbox`, `events`, `tasks`; SMTP send on Approve; logged at send; phone push; response clock. Existing draft code fills the Outbox. | A reply goes from arrival to sent without Gmail compose; median time to a draft under 5 minutes |
+| **2. Outbox and send** | `outbox`, `events`, `tasks`; Outbox approval through the existing ROUTE-9 send; phone alert; response clock. Existing draft code fills the Outbox. | A reply goes from arrival to sent without Gmail compose; median time to a draft under 5 minutes |
 | **3. Agents in shadow, then live** | Coordinator, Intake, Writer, Checker; then Evaluator. Each scored on replay, then run in shadow, then switched on at its policy tier. | Agreement scores recorded; checker blocks every seeded house-rule violation in tests |
 | **4. Leads v2 and the Today page** | Posting/opportunity split, owner / next action / due fields, timeline, MCP server. | Every live lead has an owner and a due time; Shawn works from one queue |
 | **5. Calendar, reminders, prefill** | Scheduler agent, calendar events and prep briefs, reminder levels, browser worker for applications. | An interview invite produces proposed times and, once agreed, an event with a brief |

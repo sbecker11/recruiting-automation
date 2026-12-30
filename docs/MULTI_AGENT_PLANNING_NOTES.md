@@ -49,9 +49,13 @@ here. They live in `~/CLAUDE.md` and in `job-tracker/var/` (gitignored).
   rules can't parse; `unmatched_llm_promote` for parked messages. A free
   rule-based score gates the paid review (`framework.yaml`
   `thresholds.llm_review_min_pct`).
-- **Sending:** nothing is sent automatically. Email opens a prefilled Gmail
-  compose (REQUIREMENTS CONV-5 is the open decision). LinkedIn can only be
-  drafted and then recorded (LOG-3). Shawn submits applications himself.
+- **Sending:** nothing is sent without Shawn's click. Email replies are sent
+  by the page from the Spexture address after a confirm step (ROUTE-9, since
+  2026-12-23; corrected here 2026-12-29). LinkedIn can only be drafted and
+  then recorded (LOG-3). Shawn submits applications himself.
+- **Fast cycle detail (corrected 2026-12-29):** the 3-minute cycle reads all
+  three mailboxes and notifies on mini1's screen; it skips JD resolve, the
+  paid review and packages.
 - **Tests:** 85% line-coverage floor per file, Python and page code alike.
 
 ## 3. What went wrong recently, and what it says about the design
@@ -102,7 +106,7 @@ here. They live in `~/CLAUDE.md` and in `job-tracker/var/` (gitignored).
 - `list_leads.py --show-communications` crashes on a lead whose
   `llm_dealbreaker_notes` is not JSON.
 - Live check still owed: new digest mail should arrive as one lead per job.
-- REQUIREMENTS CONV-5 (should the pipeline send email itself) is undecided.
+- ~~REQUIREMENTS CONV-5 undecided~~ — wrong when written: the page has sent email from the Spexture address since 2026-12-23 (ROUTE-9). Shawn confirmed it 2026-12-29.
 - The LinkedIn export importer (LOG-6) has not been run on a real export.
 
 ## 5. Constraints any design has to respect

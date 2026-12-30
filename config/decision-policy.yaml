@@ -65,17 +65,16 @@ defaults:
 # ---------------------------------------------------------------------------
 channels:
   email_spexture:
-    can_send_automatically: false
+    can_send_automatically: false     # the pipeline sends, but only a message Shawn approved
     why: >-
-      Not built (REQUIREMENTS CONV-5, decided 2026-12-29). Today an approved
-      email opens a prefilled Gmail compose and Shawn presses Send; the Sent
-      scan logs it.
+      Built 2026-12-23 (REQUIREMENTS ROUTE-9): Send message on the page opens
+      a confirm step, then the pipeline sends from the Spexture mail server,
+      files the Sent copy and logs the message on the lead.
     decided: >-
       shawn 2026-12-28 — every outgoing message needs his approval.
       shawn 2026-12-29 — once he approves an email in the Outbox, the pipeline
-      sends it itself from his spexture.com address (SMTP; no Gmail compose,
-      no Gmail send permission). REQUIREMENTS CONV-5 records what a send must
-      do. Not built yet; until it is, the one-click compose stays.
+      sends it itself from his spexture.com address. This is what ROUTE-9
+      already does; a future Outbox sends through the same path.
   linkedin:
     can_send_automatically: false
     why: No messaging API; LinkedIn is never driven by automation (LOG-3).
@@ -371,7 +370,7 @@ outbox:
     - the checker result
   buttons: [approve, edit, reject]           # no approve-all: each message is approved on its own (shawn 2026-12-28)
   reject_asks: one-line reason, kept as feedback for the drafting agent and for graduation
-  after_approve: "sends in the send window (email: the pipeline sends it from the Spexture address, CONV-5; one-click compose until that is built); logged per LOG-1"
+  after_approve: "sends in the send window (email: the pipeline sends it from the Spexture address, ROUTE-9); logged per LOG-1"
   notify_items: non-message actions only, shown with a countdown and a Stop button
   prefilled_applications: shown with the filled answers and an "open form" button; Shawn submits on the site
   reachable_from: Pending Actions page, and any Claude front end through an MCP server (planned)
