@@ -21,7 +21,7 @@ leaving, and whether a live lead ever sits unattended.
 | | Share of the month the pipeline was taking in mail | 58.9% in December | Over 99% for intake |
 | A working lead management system | Live leads with an owner, a next action and a due time | Not recorded as fields; derived on each page render | 100% |
 | Issues handled intelligently | Faults that reach Shawn as a stopped pipeline, or that nobody notices | Manual stops; and 336 of 415 hourly runs in December were cut short by a Gmail rate limit for three weeks before it was fixed (planning notes §3.8) | Faults are retried, quarantined or reported with a proposed fix; intake never stops for them |
-| Better usability | Minutes per reply and per application; items approved without edits | Not measured | Measured from day one (policy `metrics`) |
+| Better usability | Steps, minutes per reply and per application; items approved without edits (UC-1, §8.1) | UC-1: 28 steps (Shawn, 2027-01-01), about 20 after that day's page changes; minutes not measured | UC-1 in about 5 steps; measured from day one (policy `metrics`) |
 | No Google Mail dependency | Code paths that need the Gmail API, Gmail labels, Gmail compose or Gmail forwarding | About 80 source files across the three repos | Zero in the recruiting pipeline |
 
 ## 2. What the policy review found
@@ -274,6 +274,43 @@ personal sorter is a separate decision (§9, question 2).
   spend, faults.
 - **Pre-filled applications** reviewed side by side with the form.
 
+### 8.1 Use case UC-1: answer a recruiter on a lead
+
+Written by Shawn, 2027-01-01, as the usability spec for this plan. It is the
+path he actually takes to answer one recruiter message on LinkedIn.
+
+**As he does it (28 steps):** open the browser and the Pending Actions page;
+scroll to the search box; search for the recruiter; click **Manage lead** on
+the match; note the lead's row number; read their newest message; click
+**Reply**; edit the generated reply; **Copy message**; **Send reply**, which
+opens the LinkedIn thread in a new tab; paste; move to the end; press Return;
+the tab closes; click **Message sent**; hard-refresh the page; scroll back to
+the lead; check that its status is now waiting on the recruiter and that its
+row number is higher (less urgent) than before.
+
+**After the 2027-01-01 page changes (about 20 steps):** the search box stays
+pinned and `/` jumps to it; **Send message** checks and copies the message
+itself; after **Message sent** the page scrolls to the lead's new row and
+says "moved down from #A to #B", so the refresh, the scroll back and the
+comparison are gone. Steps on LinkedIn's own page cannot be removed from
+here.
+
+**Target with the Outbox (phase 2, about 5 steps):** a phone or desktop
+alert names the lead → open the Outbox item, with the draft already written
+and checked → edit if needed → **Approve** → done. Email sends from the
+Spexture address; a LinkedIn reply still needs the paste (LinkedIn offers no
+send route), after which the item records itself as sent. The lead's owner,
+next action and due time update without a refresh.
+
+**Measure.** Per reply the page records three times: item opened, message
+sent (or approved), and logged. From those: minutes per reply, and the share
+approved without edits. Steps are counted from this use case on each change.
+
+**Acceptance test.** A replayed recruiter message goes from arrival to an
+Outbox item with a checked draft in under 5 minutes; approving it sends once
+(a second approve is refused), logs it on the lead, and moves the lead to
+waiting on the recruiter, further down the queue, with no manual refresh.
+
 ## 9. Decisions needed from Shawn
 
 Each has a recommended answer; the plan assumes it unless he says otherwise.
@@ -304,7 +341,7 @@ run beside it.
 
 | Phase | Builds | Done when |
 |---|---|---|
-| **0. Baseline** | Decisions in §9. The response-time measures as a script. The replay harness over past mail and decisions. Pick the agent runtime after reading current Anthropic documentation (API tool loops or the Agent SDK). | Numbers in §1 reproduce from one command |
+| **0. Baseline** | Decisions in §9. The response-time measures as a script. The UC-1 timings (§8.1) recorded by the page. The replay harness over past mail and decisions. Pick the agent runtime after reading current Anthropic documentation (API tool loops or the Agent SDK). | Numbers in §1, including minutes per reply, reproduce from one command |
 | **1. Gateway** | IMAP IDLE connectors, `messages` table, dedup, shadow beside the current triage. | Seven days with every message seen by the old path also in `messages`, each once, within a minute |
 | **2. Outbox and send** | `outbox`, `events`, `tasks`; Outbox approval through the existing ROUTE-9 send; phone alert; response clock. Existing draft code fills the Outbox. | A reply goes from arrival to sent without Gmail compose; median time to a draft under 5 minutes |
 | **3. Agents in shadow, then live** | Coordinator, Intake, Writer, Checker; then Evaluator. Each scored on replay, then run in shadow, then switched on at its policy tier. | Agreement scores recorded; checker blocks every seeded house-rule violation in tests |
